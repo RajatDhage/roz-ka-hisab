@@ -14,13 +14,19 @@
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   :root{--green:#15803d;--dark:#14532d;--bg:#f4f6f3;--card:#fff;--text:#17211a;--muted:#647067;--red:#b91c1c;--amber:#fef3c7;--border:#dde5dd}
   body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);padding-bottom:86px}
-  header{background:#0b3d24;color:#fff;padding:18px 18px 16px;position:sticky;top:0;z-index:5;border-radius:0 0 24px 24px}
+  header{background:linear-gradient(135deg,#052e16 0%,#14532d 55%,#16a34a 130%);color:#fff;padding:20px 18px 18px;position:sticky;top:0;z-index:5;border-radius:0 0 26px 26px;box-shadow:0 8px 22px rgba(20,83,45,.28)}
   header h1{margin:0;font-size:24px;letter-spacing:-.02em;color:#fff;font-weight:800}
   header p{margin:4px 0 0;color:#b7d8c2;font-size:14px;font-weight:600}
   .syncpill{display:inline-block;background:rgba(255,255,255,.14);color:#e7f6ec;border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:4px 11px;font-size:12px;font-weight:700;margin-top:10px}
-  .versiontag{float:right;font-size:11px;color:#7fae8f;margin-top:14px}
+  .versiontag{float:right;font-size:11px;color:#9fd3ae;margin-top:14px}
+  details.card{padding:0;overflow:hidden}
+  details.card summary{list-style:none;cursor:pointer;padding:16px;font-weight:800;font-size:16px;display:flex;justify-content:space-between;align-items:center}
+  details.card summary::-webkit-details-marker{display:none}
+  details.card summary::after{content:'▾';color:var(--muted);font-size:18px;transition:transform .2s}
+  details.card[open] summary::after{transform:rotate(180deg)}
+  details.card .detailbody{padding:0 16px 16px}
   main{max-width:640px;margin:0 auto;padding:14px}
-  .summary{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px}
+  .summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
   .stat{background:var(--card);border:0;border-radius:18px;padding:14px 8px;text-align:center;box-shadow:0 2px 10px rgba(23,33,26,.05)}
   .stat b{display:block;font-size:21px}
   .stat span{font-size:12px;color:var(--muted)}
@@ -38,7 +44,7 @@
   .due.zero b{color:var(--green)}
   .due span{display:block;font-size:12px;color:var(--muted)}
   .legs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
-  .leg{padding:16px 8px;border-radius:14px;border:2px solid var(--border);background:#fff;font-size:17px;font-weight:750;cursor:pointer;color:var(--muted)}
+  .leg{padding:13px 6px;border-radius:14px;border:1.5px solid var(--border);background:#fbfdfb;font-size:15px;font-weight:700;cursor:pointer;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .leg small{display:block;font-size:12px;font-weight:600;margin-top:3px}
   .leg.on{background:linear-gradient(135deg,var(--green),#16a34a);border-color:var(--green);color:#fff;box-shadow:0 4px 12px rgba(21,128,61,.35)}
   .pay{width:100%;margin-top:10px;padding:14px;border:0;border-radius:14px;background:var(--amber);color:#92400e;font-size:16px;font-weight:800;cursor:pointer}
@@ -118,9 +124,9 @@
   </div>
 </div>
 <header>
-  <h1>🚗 Roz ka Hisab</h1>
+  <h1><span style="display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.25);border-radius:14px;font-size:22px;vertical-align:-9px;margin-right:10px">🚗</span>Roz ka Hisab</h1>
   <p id="routeLine">Daily travel money tracker</p>
-  <span class="syncpill" id="syncStatus">☁️ Not logged in</span><span class="versiontag">v16</span>
+  <span class="syncpill" id="syncStatus">☁️ Not logged in</span><span class="versiontag">v17</span>
 </header>
 
 <main>
@@ -208,15 +214,13 @@
   <!-- SETTINGS -->
   <section id="tab-settings" class="hidden">
     <h2>⚙️ Settings</h2>
-    <div class="card">
-      <b>Route</b>
+    <details class="card"><summary>Route</summary><div class="detailbody">
       <label>From (A)</label><input type="text" id="routeFrom" placeholder="e.g. Solapur">
       <label>To (B)</label><input type="text" id="routeTo" placeholder="e.g. Dharashiv">
       <button class="primary" onclick="saveRoute()">Save</button>
-    </div>
+    </div></div></details>
 
-    <div class="card">
-      <b id="personFormTitle">➕ Add a new person</b>
+    <details class="card" id="personFormCard"><summary id="personFormTitle">➕ Add a new person</summary><div class="detailbody">
       <input type="hidden" id="editId">
       <label>Name</label><input type="text" id="personName" placeholder="e.g. Ramesh">
       <label>One-way charge (₹)</label>
@@ -224,56 +228,51 @@
       <p class="small">If the full day (going + returning) is ₹100, enter ₹50 for one side. If someone travels one side only, only ₹50 is added.</p>
       <button class="primary" onclick="savePerson()">Save</button>
       <button class="ghost hidden" id="cancelEdit" onclick="resetPersonForm()">Cancel</button>
-    </div>
+    </div></div></details>
 
-    <div class="card">
-      <b>💵 Update everyone's charge</b>
+    <details class="card"><summary>💵 Update everyone's charge</summary><div class="detailbody">
       <label>New one-way charge (₹)</label>
       <input type="number" id="bulkRate" inputmode="numeric" min="1" placeholder="e.g. 140">
       <p class="small">This applies to everyone from today onwards. Past entries will not change. For one person's different charge, use their ✏️ below.</p>
       <button class="primary" onclick="updateAllRates()">Update everyone's charge</button>
-    </div>
+    </div></div></details>
 
-    <div class="card">
-      <b>People</b>
+    <details class="card"><summary>People</summary><div class="detailbody">
       <div id="peopleSettings" style="margin-top:8px"></div>
-    </div>
+    </div></div></details>
 
-    <div class="card">
-      <b>☁️ Cloud sync</b>
+    <details class="card"><summary>☁️ Cloud sync</summary><div class="detailbody">
       <p class="small" id="cloudInfo">Not logged in. Login to keep data safe in the cloud and sync both phones.</p>
       <div class="actions">
         <button class="btn" id="cloudLoginBtn" onclick="showLogin()">Login</button>
         <button class="btn" id="cloudSyncBtn" onclick="syncNow(true)">Sync now</button>
       </div>
       <button class="ghost hidden" id="cloudLogoutBtn" onclick="doLogout()">Logout</button>
-    </div>
+    </div></div></details>
 
-    <div class="card">
-      <b>💾 Backup</b>
+    <details class="card"><summary>💾 Backup</summary><div class="detailbody">
       <p class="small">Data is saved only on this phone. Download a backup once a month — if the phone changes, the same file restores everything.</p>
       <div class="actions">
         <button class="btn" onclick="exportBackup()">⬇ Download backup</button>
         <button class="btn" onclick="document.getElementById('importFile').click()">⬆ Restore backup</button>
       </div>
       <input type="file" id="importFile" accept=".json,application/json" class="hidden" onchange="importBackup(this)">
-    </div>
+    </div></div></details>
 
-    <div class="card">
-      <b>🔒 PIN lock</b>
+    <details class="card"><summary>🔒 PIN lock</summary><div class="detailbody">
       <p class="small">A 4-digit PIN is asked when the app opens. The PIN stays only on this phone.</p>
       <div class="actions">
         <button class="btn" onclick="lockNow()">Lock now</button>
         <button class="btn" onclick="changePin()">Change PIN</button>
       </div>
-    </div>
+    </div></div></details>
 
     <div class="note">📱 <b>To use it like an app:</b> browser menu → <b>“Add to Home Screen”</b>. Then it opens from the icon, even without internet.</div>
   </section>
 </main>
 
 <nav>
-  <button id="nav-today" class="active" onclick="showTab('today')"><span>✅</span>Today</button>
+  <button id="nav-today" class="active" onclick="showTab('today')"><span>🏠</span>Home</button>
   <button id="nav-hisab" onclick="showTab('hisab')"><span>💰</span>Accounts</button>
   <button id="nav-history" onclick="showTab('history')"><span>📒</span>History</button>
   <button id="nav-fuel" onclick="showTab('fuel')"><span>⛽</span>Fuel</button>
@@ -492,6 +491,7 @@ function editPerson(id){
   document.getElementById('personName').value=p.name;
   document.getElementById('personRate').value=p.rate;
   document.getElementById('personFormTitle').textContent='✏️ '+p.name+' — edit';
+  document.getElementById('personFormCard').open=true;
   document.getElementById('cancelEdit').classList.remove('hidden');
   showTab('settings'); window.scrollTo(0,300);
 }

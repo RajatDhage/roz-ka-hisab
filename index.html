@@ -41,14 +41,14 @@
   .leg.on{background:var(--green);border-color:var(--green);color:#fff}
   .pay{width:100%;margin-top:10px;padding:14px;border:0;border-radius:14px;background:var(--amber);color:#92400e;font-size:16px;font-weight:800;cursor:pointer}
   .pay:disabled{opacity:.45}
-  nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(4,1fr);z-index:6;padding-bottom:env(safe-area-inset-bottom)}
+  nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(5,1fr);z-index:6;padding-bottom:env(safe-area-inset-bottom)}
   nav button{border:0;background:none;padding:10px 2px 12px;font-size:13px;font-weight:700;color:var(--muted);cursor:pointer}
   nav button span{display:block;font-size:21px;margin-bottom:2px}
   nav button.active{color:var(--green)}
   .hidden{display:none!important}
   h2{margin:8px 2px 12px;font-size:21px}
   label{display:block;font-size:14px;font-weight:700;margin:14px 0 6px}
-  input[type=text],input[type=number],input[type=date]{width:100%;padding:13px;border:1px solid var(--border);border-radius:12px;font-size:17px;background:#fff}
+  input[type=text],input[type=number],input[type=date],select{width:100%;padding:13px;border:1px solid var(--border);border-radius:12px;font-size:17px;background:#fff}
   .primary{width:100%;padding:15px;border:0;border-radius:14px;background:var(--green);color:#fff;font-size:17px;font-weight:800;cursor:pointer;margin-top:16px}
   .ghost{width:100%;padding:13px;border:1px solid var(--border);border-radius:14px;background:#fff;font-size:15px;font-weight:700;cursor:pointer;margin-top:10px}
   .danger{color:var(--red)}
@@ -82,16 +82,16 @@
 <div id="lock" class="hidden">
   <div class="big">🔒</div>
   <h2>Roz ka Hisab</h2>
-  <p id="lockText">Apna 4 number ka PIN daalo</p>
+  <p id="lockText">Enter your 4-digit PIN</p>
   <div id="pinDots">○○○○</div>
   <div id="pinMsg"></div>
   <div class="pad" id="pinPad"></div>
-  <button class="forgot" id="forgotBtn" onclick="forgotPin()">PIN bhool gaye?</button>
+  <button class="forgot" id="forgotBtn" onclick="forgotPin()">Forgot PIN?</button>
 </div>
 <header>
   <h1>🚗 Roz ka Hisab</h1>
   <p id="routeLine">Daily travel money tracker</p>
-  <p style="margin:2px 0 0;font-size:11px;opacity:.65">Version 10</p>
+  <p style="margin:2px 0 0;font-size:11px;opacity:.65">Version 11</p>
 </header>
 
 <main>
@@ -99,36 +99,60 @@
   <!-- TODAY -->
   <section id="tab-today">
     <div class="summary">
-      <div class="stat"><b id="todayTotal">₹0</b><span>Aaj ka</span></div>
-      <div class="stat due"><b id="totalDue">₹0</b><span>Total baki</span></div>
-      <div class="stat"><b id="monthCollected">₹0</b><span>Is mahine mila</span></div>
+      <div class="stat"><b id="todayTotal">₹0</b><span>Today</span></div>
+      <div class="stat due"><b id="totalDue">₹0</b><span>Total due</span></div>
+      <div class="stat"><b id="monthCollected">₹0</b><span>Received this month</span></div>
     </div>
     <div class="datebar">
       <button onclick="shiftDate(-1)" aria-label="Previous day">◀</button>
       <input type="date" id="dateInput" onchange="setDate(this.value)">
       <button onclick="shiftDate(1)" aria-label="Next day">▶</button>
-      <button onclick="goToday()">Aaj</button>
+      <button onclick="goToday()">Today</button>
     </div>
-    <p class="small" style="margin:0 2px 12px">Jo aaya, uska tick karo. Galti ho to dobara tap karke untick kar do.</p>
+    <p class="small" style="margin:0 2px 12px">Tick who travelled. Tap again to untick if you made a mistake.</p>
     <div id="peopleToday"></div>
   </section>
 
   <!-- HISAB -->
   <section id="tab-hisab" class="hidden">
-    <h2>💰 Kis ka kitna baki hai?</h2>
+    <h2>💰 Who owes how much?</h2>
     <div class="summary">
-      <div class="stat due"><b id="hDue">₹0</b><span>Total baki</span></div>
-      <div class="stat"><b id="hEarned">₹0</b><span>Is mahine kamai</span></div>
-      <div class="stat"><b id="hCollected">₹0</b><span>Is mahine mila</span></div>
+      <div class="stat due"><b id="hDue">₹0</b><span>Total due</span></div>
+      <div class="stat"><b id="hEarned">₹0</b><span>Earned this month</span></div>
+      <div class="stat"><b id="hCollected">₹0</b><span>Received this month</span></div>
     </div>
     <div id="peopleHisab"></div>
-    <button class="ghost" onclick="copySummary()">📋 Mahine ka hisab copy karo (WhatsApp ke liye)</button>
+    <button class="ghost" onclick="copySummary()">📋 Copy monthly summary (for WhatsApp)</button>
+    <button class="primary" onclick="downloadExcel()">📊 Download Excel report</button>
   </section>
 
   <!-- HISTORY -->
   <section id="tab-history" class="hidden">
-    <h2>📒 Purana hisab</h2>
+    <h2>📒 History</h2>
     <div id="historyList"></div>
+  </section>
+
+  <!-- FUEL -->
+  <section id="tab-fuel" class="hidden">
+    <h2>⛽ Fuel — CNG / Petrol</h2>
+    <div class="summary">
+      <div class="stat"><b id="fuelMonth">₹0</b><span>Fuel this month</span></div>
+      <div class="stat"><b id="fuelCngMonth">₹0</b><span>CNG this month</span></div>
+      <div class="stat"><b id="fuelPetrolMonth">₹0</b><span>Petrol this month</span></div>
+    </div>
+    <div class="card">
+      <b>➕ Add fuel filling</b>
+      <label>Date</label><input type="date" id="fuelDate">
+      <label>Fuel type</label>
+      <select id="fuelType"><option value="CNG">CNG</option><option value="Petrol">Petrol</option></select>
+      <label>Amount paid (₹)</label><input type="number" id="fuelAmount" inputmode="numeric" min="1" placeholder="e.g. 600">
+      <label>Quantity (kg for CNG / litres for Petrol) — optional</label><input type="number" id="fuelQty" inputmode="decimal" min="0" step="0.01" placeholder="e.g. 8.5">
+      <label>Odometer reading (km) — optional</label><input type="number" id="fuelOdo" inputmode="numeric" min="0" placeholder="e.g. 45230">
+      <label>Note — optional</label><input type="text" id="fuelNote" placeholder="e.g. Pump name">
+      <button class="primary" onclick="addFuel()">Save fuel entry</button>
+    </div>
+    <div id="fuelList"></div>
+    <button class="primary" onclick="downloadExcel()">📊 Download Excel report</button>
   </section>
 
   <!-- SETTINGS -->
@@ -136,75 +160,76 @@
     <h2>⚙️ Settings</h2>
     <div class="card">
       <b>Route</b>
-      <label>Kahan se (A)</label><input type="text" id="routeFrom" placeholder="e.g. Ghar / Village">
-      <label>Kahan tak (B)</label><input type="text" id="routeTo" placeholder="e.g. Sheher / Office">
-      <button class="primary" onclick="saveRoute()">Save karo</button>
+      <label>From (A)</label><input type="text" id="routeFrom" placeholder="e.g. Solapur">
+      <label>To (B)</label><input type="text" id="routeTo" placeholder="e.g. Dharashiv">
+      <button class="primary" onclick="saveRoute()">Save</button>
     </div>
 
     <div class="card">
-      <b id="personFormTitle">➕ Naya aadmi add karo</b>
+      <b id="personFormTitle">➕ Add a new person</b>
       <input type="hidden" id="editId">
-      <label>Naam</label><input type="text" id="personName" placeholder="e.g. Ramesh">
-      <label>Ek side ka charge (₹)</label>
+      <label>Name</label><input type="text" id="personName" placeholder="e.g. Ramesh">
+      <label>One-way charge (₹)</label>
       <input type="number" id="personRate" inputmode="numeric" min="0" placeholder="e.g. 50">
-      <p class="small">Agar poore din (aana + jaana) ka ₹100 hai, to ek side ₹50 likho. Sirf ek side aaya to sirf ₹50 judega.</p>
-      <button class="primary" onclick="savePerson()">Save karo</button>
+      <p class="small">If the full day (going + returning) is ₹100, enter ₹50 for one side. If someone travels one side only, only ₹50 is added.</p>
+      <button class="primary" onclick="savePerson()">Save</button>
       <button class="ghost hidden" id="cancelEdit" onclick="resetPersonForm()">Cancel</button>
     </div>
 
     <div class="card">
-      <b>💵 Sabka charge badlo (update everyone's charge)</b>
-      <label>Ek side ka naya charge (₹)</label>
+      <b>💵 Update everyone's charge</b>
+      <label>New one-way charge (₹)</label>
       <input type="number" id="bulkRate" inputmode="numeric" min="1" placeholder="e.g. 140">
-      <p class="small">Ye sab logo par lagega, aaj se aage ke liye. Purana hisab nahi badlega. Kisi ek ka alag charge hai to neeche uske ✏️ se badlo.</p>
-      <button class="primary" onclick="updateAllRates()">Sabka charge update karo</button>
+      <p class="small">This applies to everyone from today onwards. Past entries will not change. For one person's different charge, use their ✏️ below.</p>
+      <button class="primary" onclick="updateAllRates()">Update everyone's charge</button>
     </div>
 
     <div class="card">
-      <b>Log (people)</b>
+      <b>People</b>
       <div id="peopleSettings" style="margin-top:8px"></div>
     </div>
 
     <div class="card">
       <b>💾 Backup</b>
-      <p class="small">Data sirf is phone mein save hota hai. Mahine mein ek baar backup file download karke rakh lo — phone badle to wahi file se data wapas aa jayega.</p>
+      <p class="small">Data is saved only on this phone. Download a backup once a month — if the phone changes, the same file restores everything.</p>
       <div class="actions">
-        <button class="btn" onclick="exportBackup()">⬇ Backup lo</button>
-        <button class="btn" onclick="document.getElementById('importFile').click()">⬆ Backup daalo</button>
+        <button class="btn" onclick="exportBackup()">⬇ Download backup</button>
+        <button class="btn" onclick="document.getElementById('importFile').click()">⬆ Restore backup</button>
       </div>
       <input type="file" id="importFile" accept=".json,application/json" class="hidden" onchange="importBackup(this)">
     </div>
 
     <div class="card">
       <b>🔒 PIN lock</b>
-      <p class="small">App khulne par 4 number ka PIN lagega. PIN sirf is phone mein rehta hai.</p>
+      <p class="small">A 4-digit PIN is asked when the app opens. The PIN stays only on this phone.</p>
       <div class="actions">
-        <button class="btn" onclick="lockNow()">Abhi lock karo</button>
-        <button class="btn" onclick="changePin()">PIN badlo</button>
+        <button class="btn" onclick="lockNow()">Lock now</button>
+        <button class="btn" onclick="changePin()">Change PIN</button>
       </div>
     </div>
 
-    <div class="note">📱 <b>App jaisa use karne ke liye:</b> browser menu → <b>“Add to Home Screen”</b>. Phir icon se khulega, bina internet ke bhi chalega.</div>
+    <div class="note">📱 <b>To use it like an app:</b> browser menu → <b>“Add to Home Screen”</b>. Then it opens from the icon, even without internet.</div>
   </section>
 </main>
 
 <nav>
-  <button id="nav-today" class="active" onclick="showTab('today')"><span>✅</span>Aaj</button>
-  <button id="nav-hisab" onclick="showTab('hisab')"><span>💰</span>Hisab</button>
+  <button id="nav-today" class="active" onclick="showTab('today')"><span>✅</span>Today</button>
+  <button id="nav-hisab" onclick="showTab('hisab')"><span>💰</span>Accounts</button>
   <button id="nav-history" onclick="showTab('history')"><span>📒</span>History</button>
+  <button id="nav-fuel" onclick="showTab('fuel')"><span>⛽</span>Fuel</button>
   <button id="nav-settings" onclick="showTab('settings')"><span>⚙️</span>Settings</button>
 </nav>
 
 <dialog id="payDialog">
-  <h3 id="payTitle">Paise mile</h3>
+  <h3 id="payTitle">Payment received</h3>
   <p class="small" id="paySub"></p>
-  <label>Kitne mile? (₹)</label>
+  <label>Amount received (₹)</label>
   <input type="number" id="payAmount" inputmode="numeric" min="1">
-  <label>Tareekh</label>
+  <label>Date</label>
   <input type="date" id="payDate">
   <label>Note (optional)</label>
   <input type="text" id="payNote" placeholder="Cash / UPI">
-  <button class="primary" onclick="confirmPay()">✅ Paise mil gaye</button>
+  <button class="primary" onclick="confirmPay()">✅ Payment received</button>
   <button class="ghost" onclick="payDialog.close()">Cancel</button>
 </dialog>
 
@@ -231,7 +256,7 @@ window.addEventListener('error',function(ev){
 const DEFAULT_NAMES=['Ainapure','Akshay Hotkar','Anilkumar Salunke','Awahd Vaishali','Bhandari Sir','Birajdar Lokmangal','Choughule Sir','Dr Manisha Bhosale','Fattesinh Jagtap','Narayan Joshi','Ramesh Battul','Sachin Kadam','Shilpa Bhadkumbe','Vaishali Borade','Vijaykumar Swami','Vinayak Zimbal','Yogesh Velapure'];
 function defaultState(){
   return { people:DEFAULT_NAMES.map((name,i)=>({id:'p'+(i+1), name, rate:140, active:true})),
-           entries:{}, payments:[], settings:{from:'Solapur', to:'Dharashiv'}, seeded:true };
+           entries:{}, payments:[], fuel:[], settings:{from:'Solapur', to:'Dharashiv'}, seeded:true };
 }
 function load(){
   try{
@@ -242,6 +267,7 @@ function load(){
       s.people=s.people.filter(p=>p && typeof p.name==='string' && p.name.trim());
       if(!s.entries || typeof s.entries!=='object') s.entries={};
       if(!Array.isArray(s.payments)) s.payments=[];
+      if(!Array.isArray(s.fuel)) s.fuel=[];
       if(!s.settings || typeof s.settings!=='object') s.settings={from:'',to:''};
       const hasData=Object.keys(s.entries).length>0 || s.payments.length>0;
       if(s.people.length===0 && !hasData){
@@ -319,7 +345,7 @@ function toast(msg){
 function undo(){ if(undoSnapshot){ state=JSON.parse(undoSnapshot); save(); render(); } document.getElementById('toast').style.display='none'; }
 
 function showTab(tab){
-  ['today','hisab','history','settings'].forEach(t=>{
+  ['today','hisab','history','fuel','settings'].forEach(t=>{
     document.getElementById('tab-'+t).classList.toggle('hidden', t!==tab);
     document.getElementById('nav-'+t).classList.toggle('active', t===tab);
   });
@@ -340,13 +366,13 @@ function toggleLeg(id, leg){
   else state.entries[currentDate][id]=e;
   if(Object.keys(state.entries[currentDate]).length===0) delete state.entries[currentDate];
   save(); render();
-  toast(e[leg] ? p.name+' — '+fmt(entryAmount(e))+' jud gaya ('+prettyDate(currentDate)+')' : p.name+' — tick hat gaya');
+  toast(e[leg] ? p.name+' — '+fmt(entryAmount(e))+' added ('+prettyDate(currentDate)+')' : p.name+' — tick removed');
 }
 
 function openPay(id){
   payPersonId=id; const p=person(id), due=dueOf(id);
-  document.getElementById('payTitle').textContent='💰 '+p.name+' se paise mile';
-  document.getElementById('paySub').textContent='Total baki: '+fmt(due)+'. Poora mila to aise hi save karo, kam mila to amount badal do.';
+  document.getElementById('payTitle').textContent='💰 '+p.name+' — payment received';
+  document.getElementById('paySub').textContent='Total due: '+fmt(due)+'. If full amount received, save as is. If less, change the amount.';
   document.getElementById('payAmount').value=due>0?due:'';
   document.getElementById('payDate').value=todayStr();
   document.getElementById('payNote').value='';
@@ -354,33 +380,33 @@ function openPay(id){
 }
 function confirmPay(){
   const amt=Number(document.getElementById('payAmount').value);
-  if(!amt || amt<=0){ alert('Amount likho'); return; }
+  if(!amt || amt<=0){ alert('Enter the amount'); return; }
   snapshot();
   state.payments.push({id:Date.now()+'', personId:payPersonId, amount:amt,
     date:document.getElementById('payDate').value||todayStr(),
     note:document.getElementById('payNote').value.trim()});
   save(); document.getElementById('payDialog').close(); render();
-  toast(person(payPersonId).name+' se '+fmt(amt)+' mil gaye ✅ Baki: '+fmt(dueOf(payPersonId)));
+  toast(fmt(amt)+' received from '+person(payPersonId).name+' ✅ Due: '+fmt(dueOf(payPersonId)));
 }
 function deletePayment(id){
-  if(!confirm('Ye payment entry hata dein?')) return;
-  snapshot(); state.payments=state.payments.filter(p=>p.id!==id); save(); render(); toast('Payment entry hat gayi');
+  if(!confirm('Delete this payment entry?')) return;
+  snapshot(); state.payments=state.payments.filter(p=>p.id!==id); save(); render(); toast('Payment entry deleted');
 }
 
 function saveRoute(){
   state.settings.from=document.getElementById('routeFrom').value.trim();
   state.settings.to=document.getElementById('routeTo').value.trim();
-  save(); render(); toast('Route save ho gaya');
+  save(); render(); toast('Route saved');
 }
 function savePerson(){
   const name=document.getElementById('personName').value.trim();
   const rate=Number(document.getElementById('personRate').value);
-  if(!name){ alert('Naam likho'); return; }
-  if(!rate || rate<=0){ alert('Ek side ka charge likho'); return; }
+  if(!name){ alert('Enter the name'); return; }
+  if(!rate || rate<=0){ alert('Enter the one-way charge'); return; }
   const editId=document.getElementById('editId').value;
   snapshot();
-  if(editId){ const p=person(editId); p.name=name; p.rate=rate; toast(name+' update ho gaya (purana hisab nahi badlega)'); }
-  else{ state.people.push({id:Date.now()+'', name, rate, active:true}); toast(name+' add ho gaya ✅'); }
+  if(editId){ const p=person(editId); p.name=name; p.rate=rate; toast(name+' updated (past entries will not change)'); }
+  else{ state.people.push({id:Date.now()+'', name, rate, active:true}); toast(name+' added ✅'); }
   save(); resetPersonForm(); render();
 }
 function editPerson(id){
@@ -388,7 +414,7 @@ function editPerson(id){
   document.getElementById('editId').value=id;
   document.getElementById('personName').value=p.name;
   document.getElementById('personRate').value=p.rate;
-  document.getElementById('personFormTitle').textContent='✏️ '+p.name+' ko edit karo';
+  document.getElementById('personFormTitle').textContent='✏️ '+p.name+' — edit';
   document.getElementById('cancelEdit').classList.remove('hidden');
   showTab('settings'); window.scrollTo(0,300);
 }
@@ -396,25 +422,25 @@ function resetPersonForm(){
   document.getElementById('editId').value='';
   document.getElementById('personName').value='';
   document.getElementById('personRate').value='';
-  document.getElementById('personFormTitle').textContent='➕ Naya aadmi add karo';
+  document.getElementById('personFormTitle').textContent='➕ Add a new person';
   document.getElementById('cancelEdit').classList.add('hidden');
 }
 function updateAllRates(){
   const rate=Number(document.getElementById('bulkRate').value);
-  if(!rate || rate<=0){ alert('Naya charge likho'); return; }
-  if(!confirm('Sabka ek-side charge '+fmt(rate)+' kar dein? Purana hisab nahi badlega.')) return;
+  if(!rate || rate<=0){ alert('Enter the new charge'); return; }
+  if(!confirm('Set everyone\'s one-way charge to '+fmt(rate)+'? Past entries will not change.')) return;
   snapshot();
   state.people.forEach(p=>{ if(p.active!==false) p.rate=rate; });
-  save(); render(); toast('Sabka charge '+fmt(rate)+' ho gaya ✅');
+  save(); render(); toast('Everyone\'s charge is now '+fmt(rate)+' ✅');
 }
 function toggleActive(id){
   const p=person(id); snapshot(); p.active = p.active===false ? true : false;
-  save(); render(); toast(p.active ? p.name+' wapas list mein aa gaya' : p.name+' list se hat gaya (purana hisab safe hai)');
+  save(); render(); toast(p.active ? p.name+' is back in the list' : p.name+' removed from list (past account is safe)');
 }
 function loadDemo(){
   snapshot();
   state.people=[{id:'d1',name:'Ramesh',rate:50,active:true},{id:'d2',name:'Suresh',rate:50,active:true},{id:'d3',name:'Anil',rate:40,active:true}];
-  save(); render(); toast('Demo naam add ho gaye — Settings se badal lo');
+  save(); render(); toast('Demo names added — change them in Settings');
 }
 
 function exportBackup(){
@@ -426,17 +452,17 @@ function importBackup(input){
   const f=input.files[0]; if(!f) return;
   f.text().then(t=>{ try{ const s=JSON.parse(t);
     if(!s.people || !s.entries) throw 0;
-    if(confirm('Backup daalne se abhi ka data badal jayega. Pakka?')){ snapshot(); state=s; save(); render(); toast('Backup load ho gaya ✅'); }
-  }catch(e){ alert('Ye sahi backup file nahi hai'); } input.value=''; });
+    if(confirm('Restoring will replace the current data. Are you sure?')){ snapshot(); state=s; save(); render(); toast('Backup restored ✅'); }
+  }catch(e){ alert('This is not a valid backup file'); } input.value=''; });
 }
 function copySummary(){
   const mk=monthKey(todayStr());
   const monthName=new Date().toLocaleDateString('en-IN',{month:'long',year:'numeric'});
   let lines=['🚗 Roz ka Hisab — '+monthName,''];
-  activePeople().forEach(p=>lines.push(p.name+': baki '+fmt(dueOf(p.id))+' ('+daysThisMonth(p.id,mk)+' din aaya)'));
-  lines.push('','Total baki: '+fmt(activePeople().reduce((s,p)=>s+dueOf(p.id),0)),
-             'Is mahine kamai: '+fmt(monthEarned(mk)),'Is mahine mila: '+fmt(monthCollected(mk)));
-  navigator.clipboard.writeText(lines.join('\n')).then(()=>toast('Hisab copy ho gaya — WhatsApp mein paste kar do'));
+  activePeople().forEach(p=>lines.push(p.name+': due '+fmt(dueOf(p.id))+' ('+daysThisMonth(p.id,mk)+' days travelled)'));
+  lines.push('','Total due: '+fmt(activePeople().reduce((s,p)=>s+dueOf(p.id),0)),
+             'Earned this month: '+fmt(monthEarned(mk)),'Received this month: '+fmt(monthCollected(mk)));
+  navigator.clipboard.writeText(lines.join('\n')).then(()=>toast('Summary copied — paste it in WhatsApp'));
 }
 
 function render(){
@@ -462,50 +488,50 @@ function render(){
   // TODAY
   const pt=document.getElementById('peopleToday');
   if(people.length===0){
-    pt.innerHTML='<div class="card empty"><div class="big">👥</div><p>Abhi koi aadmi add nahi hai.<br>Settings mein jaake naam aur charge add karo.</p>'+
-      '<button class="primary" onclick="showTab(\'settings\')">➕ Pehla aadmi add karo</button>'+
+    pt.innerHTML='<div class="card empty"><div class="big">👥</div><p>No people added yet.<br>Go to Settings and add names and charges.</p>'+
+      '<button class="primary" onclick="showTab(\'settings\')">➕ Add the first person</button>'+
       '</div>';
   } else {
     pt.innerHTML=people.map(p=>{
       const e=day[p.id], due=dueOf(p.id);
       return '<div class="card"><div class="row"><div class="avatar">'+esc(p.name[0].toUpperCase())+'</div>'+
-        '<div><div class="name">'+esc(p.name)+'</div><div class="sub">Ek side '+fmt(p.rate)+' • Poora din '+fmt(p.rate*2)+'</div></div>'+
-        '<div class="due'+(due<=0?' zero':'')+'"><b>'+fmt(due)+'</b><span>baki</span></div></div>'+
+        '<div><div class="name">'+esc(p.name)+'</div><div class="sub">One way '+fmt(p.rate)+' • Full day '+fmt(p.rate*2)+'</div></div>'+
+        '<div class="due'+(due<=0?' zero':'')+'"><b>'+fmt(due)+'</b><span>due</span></div></div>'+
         '<div class="legs">'+
-        '<button class="leg'+(e&&e.go?' on':'')+'" onclick="toggleLeg(\''+p.id+'\',\'go\')">'+(e&&e.go?'✅ ':'')+esc(from)+' → '+esc(to)+'<small>Jaana • '+fmt(p.rate)+'</small></button>'+
-        '<button class="leg'+(e&&e.back?' on':'')+'" onclick="toggleLeg(\''+p.id+'\',\'back\')">'+(e&&e.back?'✅ ':'')+esc(to)+' → '+esc(from)+'<small>Aana • '+fmt(p.rate)+'</small></button>'+
+        '<button class="leg'+(e&&e.go?' on':'')+'" onclick="toggleLeg(\''+p.id+'\',\'go\')">'+(e&&e.go?'✅ ':'')+esc(from)+' → '+esc(to)+'<small>Going • '+fmt(p.rate)+'</small></button>'+
+        '<button class="leg'+(e&&e.back?' on':'')+'" onclick="toggleLeg(\''+p.id+'\',\'back\')">'+(e&&e.back?'✅ ':'')+esc(to)+' → '+esc(from)+'<small>Returning • '+fmt(p.rate)+'</small></button>'+
         '</div>'+
-        (due>0 ? '<button class="pay" onclick="openPay(\''+p.id+'\')">💰 Paise mile — '+fmt(due)+' baki hai</button>' : '')+
+        (due>0 ? '<button class="pay" onclick="openPay(\''+p.id+'\')">💰 Payment received — '+fmt(due)+' due</button>' : '')+
         '</div>';
     }).join('');
   }
 
   // HISAB
   document.getElementById('peopleHisab').innerHTML = people.length===0
-    ? '<div class="card empty">Pehle Settings se log add karo.</div>'
+    ? '<div class="card empty">First add people from Settings.</div>'
     : people.slice().sort((a,b)=>dueOf(b.id)-dueOf(a.id)).map(p=>{
         const due=dueOf(p.id);
         return '<div class="card"><div class="row"><div class="avatar">'+esc(p.name[0].toUpperCase())+'</div>'+
-          '<div><div class="name">'+esc(p.name)+'</div><div class="sub">Is mahine '+daysThisMonth(p.id,mk)+' din aaya</div></div>'+
-          '<div class="due'+(due<=0?' zero':'')+'"><b>'+fmt(due)+'</b><span>'+(due<=0?'hisab clear ✅':'baki')+'</span></div></div>'+
-          (due>0?'<button class="pay" onclick="openPay(\''+p.id+'\')">💰 Paise mile</button>':'')+'</div>';
+          '<div><div class="name">'+esc(p.name)+'</div><div class="sub">'+daysThisMonth(p.id,mk)+' days travelled this month</div></div>'+
+          '<div class="due'+(due<=0?' zero':'')+'"><b>'+fmt(due)+'</b><span>'+(due<=0?'clear ✅':'due')+'</span></div></div>'+
+          (due>0?'<button class="pay" onclick="openPay(\''+p.id+'\')">💰 Payment received</button>':'')+'</div>';
       }).join('');
 
   // HISTORY
   const dates=Object.keys(state.entries).sort().reverse();
   const pays=state.payments.slice().sort((a,b)=>b.date.localeCompare(a.date));
   let hist='';
-  if(dates.length===0 && pays.length===0) hist='<div class="card empty">Abhi kuch nahi hai. Aaj tab mein tick karo, yahan dikhega.</div>';
+  if(dates.length===0 && pays.length===0) hist='<div class="card empty">Nothing yet. Tick in the Today tab and it will show here.</div>';
   dates.slice(0,60).forEach(d=>{
     const lines=Object.keys(state.entries[d]).map(id=>{
       const e=state.entries[d][id], p=person(id);
-      const legs=(e.go?'Gaya':'')+(e.go&&e.back?' + ':'')+(e.back?'Aaya':'');
+      const legs=(e.go?'Going':'')+(e.go&&e.back?' + ':'')+(e.back?'Returning':'');
       return '<div class="line"><span>'+esc(p?p.name:'?')+' <span class="small">('+legs+')</span></span><span class="red">+'+fmt(entryAmount(e))+'</span></div>';
     }).join('');
     hist+='<div class="card hist"><b>'+prettyDate(d)+'</b>'+lines+'</div>';
   });
   if(pays.length){
-    hist+='<h2>💰 Mile hue paise</h2><div class="card hist">'+pays.slice(0,60).map(p=>{
+    hist+='<h2>💰 Payments received</h2><div class="card hist">'+pays.slice(0,60).map(p=>{
       const who=person(p.personId);
       return '<div class="line"><span>'+esc(who?who.name:'?')+' <span class="small">'+prettyDate(p.date)+(p.note?' • '+esc(p.note):'')+'</span></span>'+
         '<span><span class="green">−'+fmt(p.amount)+'</span> <button class="btn" style="padding:4px 9px;font-size:13px" onclick="deletePayment(\''+p.id+'\')">✕</button></span></div>';
@@ -513,16 +539,141 @@ function render(){
   }
   document.getElementById('historyList').innerHTML=hist;
 
+  // FUEL
+  if(!Array.isArray(state.fuel)) state.fuel=[];
+  const fuelMk=monthKey(todayStr());
+  const fuelMonthTotal=state.fuel.filter(f=>monthKey(f.date)===fuelMk).reduce((sum,f)=>sum+(Number(f.amount)||0),0);
+  const fuelCng=state.fuel.filter(f=>monthKey(f.date)===fuelMk && f.type==='CNG').reduce((sum,f)=>sum+(Number(f.amount)||0),0);
+  const fuelPetrol=state.fuel.filter(f=>monthKey(f.date)===fuelMk && f.type==='Petrol').reduce((sum,f)=>sum+(Number(f.amount)||0),0);
+  document.getElementById('fuelMonth').textContent=fmt(fuelMonthTotal);
+  document.getElementById('fuelCngMonth').textContent=fmt(fuelCng);
+  document.getElementById('fuelPetrolMonth').textContent=fmt(fuelPetrol);
+  if(!document.getElementById('fuelDate').value) document.getElementById('fuelDate').value=todayStr();
+  const fuelSorted=state.fuel.slice().sort((a,b)=>b.date.localeCompare(a.date));
+  document.getElementById('fuelList').innerHTML = fuelSorted.length===0
+    ? '<div class="card empty">No fuel entries yet. Add the first CNG / Petrol filling above.</div>'
+    : '<div class="card hist"><b>Fuel history</b>'+fuelSorted.slice(0,100).map(f=>
+        '<div class="line"><span>'+(f.type==='CNG'?'🟢':'🟠')+' <b>'+esc(f.type)+'</b> <span class="small">'+prettyDate(f.date)+
+        (f.qty?' • '+f.qty+(f.type==='CNG'?' kg':' L'):'')+(f.odo?' • '+f.odo+' km':'')+(f.note?' • '+esc(f.note):'')+'</span></span>'+
+        '<span><span class="red">−'+fmt(f.amount)+'</span> <button class="btn" style="padding:4px 9px;font-size:13px" onclick="deleteFuel(\''+f.id+'\')">✕</button></span></div>').join('')+'</div>';
+
   // SETTINGS people
   document.getElementById('peopleSettings').innerHTML = state.people.length===0
-    ? '<p class="small">Abhi koi nahi hai.</p>'
+    ? '<p class="small">No one yet.</p>'
     : state.people.map(p=>'<div class="row" style="padding:9px 0;border-bottom:1px solid #eef2ee">'+
-        '<div><b>'+esc(p.name)+'</b>'+(p.active===false?' <span class="small">(list se hata hai)</span>':'')+
-        '<div class="sub">Ek side '+fmt(p.rate)+' • Baki '+fmt(dueOf(p.id))+'</div></div>'+
+        '<div><b>'+esc(p.name)+'</b>'+(p.active===false?' <span class="small">(removed from list)</span>':'')+
+        '<div class="sub">One way '+fmt(p.rate)+' • Due '+fmt(dueOf(p.id))+'</div></div>'+
         '<div style="margin-left:auto;display:flex;gap:7px">'+
         '<button class="btn" style="padding:8px 11px" onclick="editPerson(\''+p.id+'\')">✏️</button>'+
-        '<button class="btn" style="padding:8px 11px" onclick="toggleActive(\''+p.id+'\')">'+(p.active===false?'Wapas lao':'Hatao')+'</button>'+
+        '<button class="btn" style="padding:8px 11px" onclick="toggleActive(\''+p.id+'\')">'+(p.active===false?'Restore':'Remove')+'</button>'+
         '</div></div>').join('');
+}
+
+
+// ---- Fuel (CNG / Petrol) ----
+function addFuel(){
+  const amount=Number(document.getElementById('fuelAmount').value);
+  if(!amount || amount<=0){ alert('Enter the amount paid'); return; }
+  if(!Array.isArray(state.fuel)) state.fuel=[];
+  snapshot();
+  state.fuel.push({id:Date.now()+'', date:document.getElementById('fuelDate').value||todayStr(),
+    type:document.getElementById('fuelType').value, amount,
+    qty:Number(document.getElementById('fuelQty').value)||'',
+    odo:Number(document.getElementById('fuelOdo').value)||'',
+    note:document.getElementById('fuelNote').value.trim()});
+  save(); render();
+  document.getElementById('fuelAmount').value=''; document.getElementById('fuelQty').value='';
+  document.getElementById('fuelOdo').value=''; document.getElementById('fuelNote').value='';
+  toast('Fuel entry saved ⛽');
+}
+function deleteFuel(id){
+  if(!confirm('Delete this fuel entry?')) return;
+  snapshot(); state.fuel=state.fuel.filter(f=>f.id!==id); save(); render(); toast('Fuel entry deleted');
+}
+
+// ---- Excel report (.xlsx, generated on the phone, no internet needed) ----
+function xlsxEscape(v){ return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function colName(n){ let s=''; n++; while(n>0){ const m=(n-1)%26; s=String.fromCharCode(65+m)+s; n=Math.floor((n-1)/26); } return s; }
+function sheetXml(rows){
+  const body=rows.map((row,r)=>'<row r="'+(r+1)+'">'+row.map((v,c)=>{
+    const ref=colName(c)+(r+1);
+    return (typeof v==='number' && isFinite(v))
+      ? '<c r="'+ref+'"><v>'+v+'</v></c>'
+      : '<c r="'+ref+'" t="inlineStr"><is><t xml:space="preserve">'+xlsxEscape(v)+'</t></is></c>';
+  }).join('')+'</row>').join('');
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'+body+'</sheetData></worksheet>';
+}
+function crc32(bytes){
+  let table=crc32.table;
+  if(!table){ table=crc32.table=[]; for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1); table[n]=c>>>0; } }
+  let crc=0xFFFFFFFF;
+  for(let i=0;i<bytes.length;i++) crc=table[(crc^bytes[i])&0xFF]^(crc>>>8);
+  return (crc^0xFFFFFFFF)>>>0;
+}
+function buildXlsx(sheets){
+  const enc=new TextEncoder();
+  const files=[];
+  const overrides=sheets.map((sh,i)=>'<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join('');
+  files.push(['[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'+overrides+'</Types>']);
+  files.push(['_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>']);
+  files.push(['xl/workbook.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+
+    sheets.map((sh,i)=>'<sheet name="'+xlsxEscape(sh.name)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join('')+'</sheets></workbook>']);
+  files.push(['xl/_rels/workbook.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+
+    sheets.map((sh,i)=>'<Relationship Id="rId'+(i+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>').join('')+'</Relationships>']);
+  sheets.forEach((sh,i)=>files.push(['xl/worksheets/sheet'+(i+1)+'.xml', sheetXml(sh.rows)]));
+  // ZIP with stored (uncompressed) entries
+  const chunks=[]; const central=[]; let offset=0;
+  const u16=n=>[n&0xFF,(n>>8)&0xFF];
+  const u32=n=>[n&0xFF,(n>>8)&0xFF,(n>>16)&0xFF,(n>>24)&0xFF];
+  files.forEach(([name,text])=>{
+    const nameBytes=enc.encode(name), data=enc.encode(text), crc=crc32(data);
+    const local=new Uint8Array([].concat(u32(0x04034b50),u16(20),u16(0x0800),u16(0),u16(0),u16(0),u32(crc),u32(data.length),u32(data.length),u16(nameBytes.length),u16(0)));
+    chunks.push(local,nameBytes,data);
+    const cen=new Uint8Array([].concat(u32(0x02014b50),u16(20),u16(20),u16(0x0800),u16(0),u16(0),u16(0),u32(crc),u32(data.length),u32(data.length),u16(nameBytes.length),u16(0),u16(0),u16(0),u16(0),u32(0),u32(offset)));
+    central.push(cen,nameBytes);
+    offset+=local.length+nameBytes.length+data.length;
+  });
+  const centralSize=central.reduce((sum,c)=>sum+c.length,0);
+  const end=new Uint8Array([].concat(u32(0x06054b50),u16(0),u16(0),u16(files.length),u16(files.length),u32(centralSize),u32(offset),u16(0)));
+  const all=chunks.concat(central,[end]);
+  const total=all.reduce((sum,c)=>sum+c.length,0);
+  const out=new Uint8Array(total); let pos=0;
+  all.forEach(c=>{ out.set(c,pos); pos+=c.length; });
+  return out;
+}
+function downloadExcel(){
+  const mk=monthKey(todayStr());
+  const people=state.people.slice();
+  const charged=id=>{ let t=0; for(const d in state.entries){ const e=state.entries[d][id]; if(e) t+=entryAmount(e); } return t; };
+  const paid=id=>state.payments.filter(p=>p.personId===id).reduce((sum,p)=>sum+p.amount,0);
+  const trips=id=>{ let n=0; for(const d in state.entries){ const e=state.entries[d][id]; if(e) n+=(e.go?1:0)+(e.back?1:0); } return n; };
+  const fuel=Array.isArray(state.fuel)?state.fuel:[];
+  const summary=[
+    ['Roz ka Hisab — Report'],['Route',(state.settings.from||'')+' to '+(state.settings.to||'')],['Generated',todayStr()],[],
+    ['Total due (all passengers)',people.reduce((sum,p)=>sum+dueOf(p.id),0)],
+    ['Earned this month',monthEarned(mk)],['Received this month',monthCollected(mk)],
+    ['Fuel this month',fuel.filter(f=>monthKey(f.date)===mk).reduce((sum,f)=>sum+(Number(f.amount)||0),0)],
+    ['Fuel total (all time)',fuel.reduce((sum,f)=>sum+(Number(f.amount)||0),0)]
+  ];
+  const passengerRows=[['Name','One-way charge (Rs)','Total trips (one-way)','Total charged (Rs)','Total paid (Rs)','Due (Rs)']].concat(
+    people.map(p=>[p.name,p.rate,trips(p.id),charged(p.id),paid(p.id),dueOf(p.id)]));
+  const dailyRows=[['Date','Name','Going','Returning','Rate (Rs)','Amount (Rs)']];
+  Object.keys(state.entries).sort().forEach(d=>{ Object.keys(state.entries[d]).forEach(id=>{
+    const e=state.entries[d][id], p=person(id);
+    dailyRows.push([d,p?p.name:'?',e.go?'Yes':'No',e.back?'Yes':'No',e.rate||0,entryAmount(e)]);
+  }); });
+  const paymentRows=[['Date','Name','Amount (Rs)','Note']].concat(
+    state.payments.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(p=>{ const who=person(p.personId); return [p.date,who?who.name:'?',p.amount,p.note||'']; }));
+  const fuelRows=[['Date','Type','Amount (Rs)','Quantity (kg/L)','Odometer (km)','Note']].concat(
+    fuel.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(f=>[f.date,f.type,Number(f.amount)||0,f.qty||'',f.odo||'',f.note||'']));
+  const bytes=buildXlsx([
+    {name:'Summary',rows:summary},{name:'Passengers',rows:passengerRows},
+    {name:'Daily Entries',rows:dailyRows},{name:'Payments',rows:paymentRows},{name:'Fuel',rows:fuelRows}
+  ]);
+  const blob=new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='roz-ka-hisab-report-'+todayStr()+'.xlsx'; a.click(); URL.revokeObjectURL(a.href);
+  toast('Excel report downloaded 📊');
 }
 
 // ---- PIN lock (casual privacy: data never leaves this phone) ----
@@ -541,8 +692,8 @@ function drawPad(){
     k==='' ? '<span></span>' : '<button onclick="pinKey(\''+k+'\')">'+k+'</button>').join('');
   const mode=pinMode();
   document.getElementById('lockText').textContent =
-    mode==='setup' ? 'Pehli baar hai — apna 4 number ka PIN banao' :
-    mode==='confirm' ? 'Wahi PIN ek baar phir daalo' : 'Apna 4 number ka PIN daalo';
+    mode==='setup' ? 'First time — create your 4-digit PIN' :
+    mode==='confirm' ? 'Enter the same PIN again' : 'Enter your 4-digit PIN';
   document.getElementById('forgotBtn').style.display = mode==='unlock' ? '' : 'none';
   document.getElementById('pinDots').textContent='●'.repeat(pinEntry.length)+'○'.repeat(4-pinEntry.length);
 }
@@ -558,21 +709,21 @@ async function pinKey(k){
   const mode=pinMode(), entered=pinEntry; pinEntry='';
   if(mode==='setup'){ pinFirst=entered; drawPad(); return; }
   if(mode==='confirm'){
-    if(entered===pinFirst){ store.set(PIN_KEY, await hashPin(entered)); pinFirst=null; hideLock(); toast('PIN set ho gaya 🔒'); }
-    else{ pinFirst=null; drawPad(); document.getElementById('pinMsg').textContent='Dono PIN alag the, phir se banao'; }
+    if(entered===pinFirst){ store.set(PIN_KEY, await hashPin(entered)); pinFirst=null; hideLock(); toast('PIN set 🔒'); }
+    else{ pinFirst=null; drawPad(); document.getElementById('pinMsg').textContent='Both PINs were different, please try again'; }
     return;
   }
   if(await hashPin(entered)===store.get(PIN_KEY)) hideLock();
-  else{ drawPad(); document.getElementById('pinMsg').textContent='Galat PIN, phir try karo'; }
+  else{ drawPad(); document.getElementById('pinMsg').textContent='Wrong PIN, try again'; }
 }
 function lockNow(){ sstore.remove('roz-hisab-unlocked'); showLock(); }
 function changePin(){
-  if(confirm('Naya PIN banana hai? Purana PIN hat jayega, hisab safe rahega.')){
+  if(confirm('Create a new PIN? The old PIN will be removed, your account data stays safe.')){
     store.remove(PIN_KEY); pinFirst=null; lockNow();
   }
 }
 function forgotPin(){
-  if(confirm('PIN reset karne se naya PIN banana padega. Hisab (data) safe rahega. Pakka?')){
+  if(confirm('Resetting the PIN means creating a new one. Your account data stays safe. Are you sure?')){
     store.remove(PIN_KEY); pinFirst=null; showLock();
   }
 }

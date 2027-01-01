@@ -223,6 +223,21 @@ function save(){ localStorage.setItem(KEY, JSON.stringify(state)); }
 // Private setup link: #setup=<encoded JSON {people:[{name,rate}],from,to}>
 // Seeds names/route on first open only; names never live in the public code.
 (function applySetupLink(){
+  // Short format: #s=<rate>|<from>|<to>|<name1,name2,...>
+  if(location.hash.startsWith('#s=')){
+    try{
+      const parts=decodeURIComponent(location.hash.slice(3)).split('|');
+      const rate=Number(parts[0])||0, names=(parts[3]||'').split(',').map(s=>s.trim()).filter(Boolean);
+      if(state.people.length===0 && names.length){
+        state.people=names.map((name,i)=>({id:'p'+(i+1), name, rate, active:true}));
+        if(parts[1]) state.settings.from=parts[1];
+        if(parts[2]) state.settings.to=parts[2];
+        save();
+      }
+    }catch(e){}
+    history.replaceState(null,'',location.pathname+location.search);
+    return;
+  }
   if(!location.hash.startsWith('#setup=')) return;
   try{
     const data=JSON.parse(decodeURIComponent(location.hash.slice(7)));

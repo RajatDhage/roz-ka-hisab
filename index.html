@@ -151,6 +151,14 @@
     </div>
 
     <div class="card">
+      <b>💵 Sabka charge badlo (update everyone's charge)</b>
+      <label>Ek side ka naya charge (₹)</label>
+      <input type="number" id="bulkRate" inputmode="numeric" min="1" placeholder="e.g. 140">
+      <p class="small">Ye sab logo par lagega, aaj se aage ke liye. Purana hisab nahi badlega. Kisi ek ka alag charge hai to neeche uske ✏️ se badlo.</p>
+      <button class="primary" onclick="updateAllRates()">Sabka charge update karo</button>
+    </div>
+
+    <div class="card">
       <b>Log (people)</b>
       <div id="peopleSettings" style="margin-top:8px"></div>
     </div>
@@ -333,6 +341,14 @@ function resetPersonForm(){
   document.getElementById('personRate').value='';
   document.getElementById('personFormTitle').textContent='➕ Naya aadmi add karo';
   document.getElementById('cancelEdit').classList.add('hidden');
+}
+function updateAllRates(){
+  const rate=Number(document.getElementById('bulkRate').value);
+  if(!rate || rate<=0){ alert('Naya charge likho'); return; }
+  if(!confirm('Sabka ek-side charge '+fmt(rate)+' kar dein? Purana hisab nahi badlega.')) return;
+  snapshot();
+  state.people.forEach(p=>{ if(p.active!==false) p.rate=rate; });
+  save(); render(); toast('Sabka charge '+fmt(rate)+' ho gaya ✅');
 }
 function toggleActive(id){
   const p=person(id); snapshot(); p.active = p.active===false ? true : false;

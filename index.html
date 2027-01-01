@@ -41,8 +41,8 @@
   .leg.on{background:linear-gradient(135deg,var(--green),#16a34a);border-color:var(--green);color:#fff;box-shadow:0 4px 12px rgba(21,128,61,.35)}
   .pay{width:100%;margin-top:10px;padding:14px;border:0;border-radius:14px;background:var(--amber);color:#92400e;font-size:16px;font-weight:800;cursor:pointer}
   .pay:disabled{opacity:.45}
-  nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(5,1fr);z-index:6;padding-bottom:env(safe-area-inset-bottom)}
-  nav button{border:0;background:none;padding:10px 2px 12px;font-size:13px;font-weight:700;color:var(--muted);cursor:pointer}
+  nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(6,1fr);z-index:6;padding-bottom:env(safe-area-inset-bottom)}
+  nav button{border:0;background:none;padding:10px 1px 12px;font-size:11.5px;font-weight:700;color:var(--muted);cursor:pointer}
   nav button span{display:block;font-size:21px;margin-bottom:2px}
   nav button.active{color:var(--green);background:#dcfce7;border-radius:14px;margin:4px}
   .hidden{display:none!important}
@@ -79,6 +79,13 @@
   .searchbar input{flex:1;padding:14px 16px;border:1.5px solid var(--border);border-radius:16px;font-size:17px;background:#fff;min-width:0;box-shadow:0 4px 14px rgba(23,33,26,.05)}
   .searchbar input:focus{outline:2px solid var(--green);border-color:var(--green)}
   .addbtn{border:0;border-radius:16px;background:linear-gradient(135deg,var(--green),#16a34a);color:#fff;font-size:16px;font-weight:800;padding:0 18px;cursor:pointer;box-shadow:0 4px 12px rgba(21,128,61,.35);white-space:nowrap}
+  .tablewrap{overflow-x:auto;border:1px solid var(--border);border-radius:16px;background:#fff;box-shadow:0 4px 14px rgba(23,33,26,.05)}
+  table.report{border-collapse:collapse;width:100%;font-size:14px;min-width:560px}
+  table.report th{background:#14532d;color:#fff;text-align:left;padding:11px 10px;white-space:nowrap}
+  table.report td{padding:10px;border-bottom:1px solid #eef2ee;white-space:nowrap}
+  table.report tr:nth-child(even) td{background:#f7faf7}
+  table.report td.num,table.report th.num{text-align:right}
+  table.report tr.total td{font-weight:800;background:#dcfce7}
   .countline{font-size:13px;color:var(--muted);margin:0 2px 10px}
   #lock .forgot{margin-top:22px;background:none;border:0;color:#d1fae5;font-size:15px;text-decoration:underline;cursor:pointer}
 </style>
@@ -96,7 +103,7 @@
 <header>
   <h1>🚗 Roz ka Hisab</h1>
   <p id="routeLine">Daily travel money tracker</p>
-  <p style="margin:2px 0 0;font-size:11px;opacity:.65">Version 12</p>
+  <p style="margin:2px 0 0;font-size:11px;opacity:.65">Version 13</p>
 </header>
 
 <main>
@@ -166,6 +173,19 @@
     <button class="primary" onclick="downloadExcel()">📊 Download Excel report</button>
   </section>
 
+  <!-- REPORT -->
+  <section id="tab-report" class="hidden">
+    <h2>📊 Daily Report</h2>
+    <div class="summary">
+      <div class="stat"><b id="rEarned">₹0</b><span>Earned this month</span></div>
+      <div class="stat"><b id="rReceived">₹0</b><span>Received this month</span></div>
+      <div class="stat"><b id="rFuel">₹0</b><span>Fuel this month</span></div>
+    </div>
+    <div id="reportTable"></div>
+    <button class="primary" onclick="downloadExcel()">📊 Download Excel report</button>
+    <p class="small" style="margin-top:10px">The table above is the daily summary. The Excel file has full detail: passengers, daily entries, payments and fuel — each on its own sheet.</p>
+  </section>
+
   <!-- SETTINGS -->
   <section id="tab-settings" class="hidden">
     <h2>⚙️ Settings</h2>
@@ -228,6 +248,7 @@
   <button id="nav-hisab" onclick="showTab('hisab')"><span>💰</span>Accounts</button>
   <button id="nav-history" onclick="showTab('history')"><span>📒</span>History</button>
   <button id="nav-fuel" onclick="showTab('fuel')"><span>⛽</span>Fuel</button>
+  <button id="nav-report" onclick="showTab('report')"><span>📊</span>Report</button>
   <button id="nav-settings" onclick="showTab('settings')"><span>⚙️</span>Settings</button>
 </nav>
 
@@ -367,7 +388,7 @@ function toast(msg){
 function undo(){ if(undoSnapshot){ state=JSON.parse(undoSnapshot); save(); render(); } document.getElementById('toast').style.display='none'; }
 
 function showTab(tab){
-  ['today','hisab','history','fuel','settings'].forEach(t=>{
+  ['today','hisab','history','fuel','report','settings'].forEach(t=>{
     document.getElementById('tab-'+t).classList.toggle('hidden', t!==tab);
     document.getElementById('nav-'+t).classList.toggle('active', t===tab);
   });
@@ -613,6 +634,35 @@ function render(){
         '<div class="line"><span>'+(f.type==='CNG'?'🟢':'🟠')+' <b>'+esc(f.type)+'</b> <span class="small">'+prettyDate(f.date)+
         (f.qty?' • '+f.qty+(f.type==='CNG'?' kg':' L'):'')+(f.odo?' • '+f.odo+' km':'')+(f.note?' • '+esc(f.note):'')+'</span></span>'+
         '<span><span class="red">−'+fmt(f.amount)+'</span> <button class="btn" style="padding:4px 9px;font-size:13px" onclick="deleteFuel(\''+f.id+'\')">✕</button></span></div>').join('')+'</div>';
+
+  // REPORT (daily table)
+  document.getElementById('rEarned').textContent=fmt(monthEarned(mk));
+  document.getElementById('rReceived').textContent=fmt(monthCollected(mk));
+  document.getElementById('rFuel').textContent=fmt((state.fuel||[]).filter(f=>monthKey(f.date)===mk).reduce((sum,f)=>sum+(Number(f.amount)||0),0));
+  const reportDates={};
+  Object.keys(state.entries).forEach(d=>{ reportDates[d]=true; });
+  state.payments.forEach(p=>{ reportDates[p.date]=true; });
+  (state.fuel||[]).forEach(f=>{ reportDates[f.date]=true; });
+  const rDates=Object.keys(reportDates).sort().reverse();
+  if(rDates.length===0){
+    document.getElementById('reportTable').innerHTML='<div class="card empty">No entries yet. Tick passengers in the Today tab and the daily report will appear here.</div>';
+  } else {
+    let tPass=0,tEarn=0,tRecv=0,tFuel=0;
+    const rows=rDates.slice(0,90).map(d=>{
+      const dayEntries=state.entries[d]||{};
+      const passengers=Object.keys(dayEntries).filter(id=>entryAmount(dayEntries[id])>0).length;
+      const earned=Object.keys(dayEntries).reduce((sum,id)=>sum+entryAmount(dayEntries[id]),0);
+      const received=state.payments.filter(p=>p.date===d).reduce((sum,p)=>sum+p.amount,0);
+      const fuel=(state.fuel||[]).filter(f=>f.date===d).reduce((sum,f)=>sum+(Number(f.amount)||0),0);
+      tPass+=passengers; tEarn+=earned; tRecv+=received; tFuel+=fuel;
+      return '<tr><td>'+prettyDate(d)+'</td><td class="num">'+passengers+'</td><td class="num">'+fmt(earned)+'</td><td class="num">'+fmt(received)+'</td><td class="num">'+fmt(fuel)+'</td><td class="num"><b>'+fmt(received-fuel)+'</b></td></tr>';
+    }).join('');
+    document.getElementById('reportTable').innerHTML='<div class="tablewrap"><table class="report">'+
+      '<tr><th>Date</th><th class="num">Passengers</th><th class="num">Earned</th><th class="num">Received</th><th class="num">Fuel</th><th class="num">Net (Recv − Fuel)</th></tr>'+
+      rows+
+      '<tr class="total"><td>Total</td><td class="num">'+tPass+'</td><td class="num">'+fmt(tEarn)+'</td><td class="num">'+fmt(tRecv)+'</td><td class="num">'+fmt(tFuel)+'</td><td class="num">'+fmt(tRecv-tFuel)+'</td></tr>'+
+      '</table></div>';
+  }
 
   // SETTINGS people
   document.getElementById('peopleSettings').innerHTML = state.people.length===0

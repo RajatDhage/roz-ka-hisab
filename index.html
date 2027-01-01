@@ -14,21 +14,21 @@
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   :root{--green:#15803d;--dark:#14532d;--bg:#f4f6f3;--card:#fff;--text:#17211a;--muted:#647067;--red:#b91c1c;--amber:#fef3c7;--border:#dde5dd}
   body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);padding-bottom:86px}
-  header{background:#ffffff;color:var(--text);padding:16px 18px 12px;position:sticky;top:0;z-index:5;border-bottom:1px solid var(--border)}
-  header h1{margin:0;font-size:23px;letter-spacing:-.02em;color:var(--dark)}
-  header p{margin:3px 0 0;color:var(--muted);font-size:14px}
-  .syncpill{display:inline-block;background:#ecfdf5;color:#166534;border:1px solid #bbf7d0;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;margin-top:8px}
-  .versiontag{float:right;font-size:11px;color:#9aa79d;margin-top:6px}
+  header{background:#0b3d24;color:#fff;padding:18px 18px 16px;position:sticky;top:0;z-index:5;border-radius:0 0 24px 24px}
+  header h1{margin:0;font-size:24px;letter-spacing:-.02em;color:#fff;font-weight:800}
+  header p{margin:4px 0 0;color:#b7d8c2;font-size:14px;font-weight:600}
+  .syncpill{display:inline-block;background:rgba(255,255,255,.14);color:#e7f6ec;border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:4px 11px;font-size:12px;font-weight:700;margin-top:10px}
+  .versiontag{float:right;font-size:11px;color:#7fae8f;margin-top:14px}
   main{max-width:640px;margin:0 auto;padding:14px}
   .summary{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px}
-  .stat{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:14px 8px;text-align:center;box-shadow:0 4px 14px rgba(23,33,26,.05)}
+  .stat{background:var(--card);border:0;border-radius:18px;padding:14px 8px;text-align:center;box-shadow:0 2px 10px rgba(23,33,26,.05)}
   .stat b{display:block;font-size:21px}
   .stat span{font-size:12px;color:var(--muted)}
   .stat.due b{color:var(--red)}
   .datebar{display:flex;align-items:center;gap:8px;margin:6px 0 14px}
   .datebar button,.btn{border:1px solid var(--border);background:#fff;border-radius:12px;padding:11px 14px;font-size:16px;cursor:pointer;font-weight:600}
   .datebar input{flex:1;padding:11px;border:1px solid var(--border);border-radius:12px;font-size:16px;background:#fff;min-width:0}
-  .card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:16px;margin-bottom:12px;box-shadow:0 4px 14px rgba(23,33,26,.06)}
+  .card{background:var(--card);border:0;border-radius:20px;padding:16px;margin-bottom:12px;box-shadow:0 2px 10px rgba(23,33,26,.05)}
   .row{display:flex;align-items:center;gap:12px}
   .avatar{width:50px;height:50px;border-radius:50%;background:#dcfce7;color:var(--dark);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;flex:none}
   .name{font-size:20px;font-weight:750}
@@ -120,7 +120,7 @@
 <header>
   <h1>🚗 Roz ka Hisab</h1>
   <p id="routeLine">Daily travel money tracker</p>
-  <span class="syncpill" id="syncStatus">☁️ Not logged in</span><span class="versiontag">v15</span>
+  <span class="syncpill" id="syncStatus">☁️ Not logged in</span><span class="versiontag">v16</span>
 </header>
 
 <main>
@@ -155,10 +155,12 @@
       <div class="stat"><b id="hEarned">₹0</b><span>Earned this month</span></div>
       <div class="stat"><b id="hCollected">₹0</b><span>Received this month</span></div>
     </div>
+    <div class="actions" style="margin-bottom:12px">
+      <button class="btn" onclick="copySummary()">📋 Copy summary</button>
+      <button class="btn" style="background:#0b3d24;color:#fff;border-color:#0b3d24" onclick="downloadExcel()">📊 Excel report</button>
+    </div>
+    <button class="ghost" style="margin:0 0 12px" onclick="openAddPassenger()">＋ Add passenger</button>
     <div id="peopleHisab"></div>
-    <button class="ghost" onclick="openAddPassenger()">＋ Add passenger</button>
-    <button class="ghost" onclick="copySummary()">📋 Copy monthly summary (for WhatsApp)</button>
-    <button class="primary" onclick="downloadExcel()">📊 Download Excel report</button>
   </section>
 
   <!-- HISTORY -->

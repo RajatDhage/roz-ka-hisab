@@ -126,7 +126,7 @@
 <header>
   <h1><span style="display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.25);border-radius:14px;font-size:22px;vertical-align:-9px;margin-right:10px">🚗</span>Roz ka Hisab</h1>
   <p id="routeLine">Daily travel money tracker</p>
-  <span class="syncpill" id="syncStatus">☁️ Not logged in</span><span class="versiontag">v19</span>
+  <span class="syncpill" id="syncStatus">☁️ Not logged in</span><span class="versiontag">v20</span>
 </header>
 
 <main>
@@ -755,20 +755,34 @@ function generateThisWeek(){
   state.weeklyReports.push(makeWeeklySnapshot(start));
   save(); render(); toast('Weekly report generated 📊');
 }
+
+async function saveReportFile(blob,filename){
+  // Share sheet lets Papa save into a "Roz ka Hisab" folder / Drive / WhatsApp; fallback is normal download
+  try{
+    const file=new File([blob],filename,{type:blob.type});
+    if(navigator.canShare && navigator.canShare({files:[file]})){
+      await navigator.share({files:[file],title:filename});
+      return;
+    }
+  }catch(e){ if(e && e.name==='AbortError') return; }
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download=filename; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  toast('Saved to Downloads folder 📊');
+}
 function downloadWeekly(id){
   const r=(state.weeklyReports||[]).find(x=>x.id===id); if(!r) return;
   const fuelRows=(state.fuel||[]).filter(f=>f.date>=r.start&&f.date<=r.end)
     .map(f=>[f.date,f.type,Number(f.amount)||0,f.qty||'',f.odo||'',f.note||'']);
   const sheets=[
-    ['Weekly Summary',[['Roz ka Hisab — Weekly Report'],['Week',r.start+' to '+r.end],['Route',(state.settings.from||'')+' - '+(state.settings.to||'')],
-      ['Earned',r.earned],['Received',r.received],['Fuel total',r.fuel],['CNG',r.cng],['Petrol',r.petrol],['Net (Received - Fuel)',r.net]]],
-    ['Passengers',[['Passenger','Trips (one-way)','Earned','Paid','Due now']].concat(r.passengers.map(p=>[p.name,p.trips,p.earned,p.paid,p.due]))],
-    ['Fuel',[['Date','Type','Amount','Quantity','Odometer','Note']].concat(fuelRows)]
+    {name:'Weekly Summary',rows:[['Roz ka Hisab — Weekly Report'],['Week',r.start+' to '+r.end],['Route',(state.settings.from||'')+' - '+(state.settings.to||'')],
+      ['Earned',r.earned],['Received',r.received],['Fuel total',r.fuel],['CNG',r.cng],['Petrol',r.petrol],['Net (Received - Fuel)',r.net]]},
+    {name:'Passengers',rows:[['Passenger','Trips (one-way)','Earned','Paid','Due now']].concat(r.passengers.map(p=>[p.name,p.trips,p.earned,p.paid,p.due]))},
+    {name:'Fuel',rows:[['Date','Type','Amount','Quantity','Odometer','Note']].concat(fuelRows)}
   ];
-  const blob=buildXlsx(sheets);
-  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
-  a.download='roz-ka-hisab-weekly-'+r.start+'.xlsx'; a.click();
-  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  const bytes=buildXlsx(sheets);
+  const blob=new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  saveReportFile(blob,'roz-ka-hisab-weekly-'+r.start+'.xlsx');
   store.set('roz-hisab-weekly-dismissed',id);
 }
 function dueBadge(personId,due){
@@ -788,7 +802,7 @@ function renderExtras(){
   const wr=document.getElementById('weeklyReports');
   if(wr) wr.innerHTML='<p class="small" style="margin-top:0">Auto-generated every week, stored in the app + cloud.</p>'+
     
-    (reports.length?reports.map(r=>'<div class="line"><span><b>'+prettyDate(r.start)+' – '+prettyDate(r.end)+'</b><br><span class="small">Earned '+fmt(r.earned)+' • Received '+fmt(r.received)+' • Fuel '+fmt(r.fuel)+' • Net '+fmt(r.net)+'</span></span><button class="btn" onclick="downloadWeekly(\''+r.id+'\')">⬇ Excel</button></div>').join(''):'<p class="small">No weekly report yet — first one generates automatically after this week ends.</p>')+
+    (reports.length?reports.map(r=>'<div class="line"><span><b>'+prettyDate(r.start)+' – '+prettyDate(r.end)+'</b><br><span class="small">Earned '+fmt(r.earned)+' • Received '+fmt(r.received)+' • Fuel '+fmt(r.fuel)+' • Net '+fmt(r.net)+'</span></span><button class="btn" onclick="downloadWeekly(\''+r.id+'\')">💾 Save</button></div>').join(''):'<p class="small">No weekly report yet — first one generates automatically after this week ends.</p>')+
     '<button class="ghost" onclick="generateThisWeek()">Generate this week so far</button>';
   // Monthly closing (last month)
   const now=new Date(); const lastMonth=new Date(now.getFullYear(),now.getMonth()-1,1);

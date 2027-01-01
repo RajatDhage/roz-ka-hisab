@@ -91,10 +91,11 @@
 <header>
   <h1>🚗 Roz ka Hisab</h1>
   <p id="routeLine">Daily travel money tracker</p>
-  <p style="margin:2px 0 0;font-size:11px;opacity:.65">Version 8</p>
+  <p style="margin:2px 0 0;font-size:11px;opacity:.65">Version 9</p>
 </header>
 
 <main>
+  <div id="errBanner" style="display:none;background:#fee2e2;color:#991b1b;border-radius:12px;padding:12px;margin-bottom:12px;font-size:14px"></div>
   <!-- TODAY -->
   <section id="tab-today">
     <div class="summary">
@@ -216,6 +217,21 @@ let currentDate = todayStr();
 let payPersonId = null;
 let undoSnapshot = null, toastTimer = null;
 
+const _mem={};
+const store={
+  get(k){ try{ const v=localStorage.getItem(k); return v===null?(_mem[k]||null):v; }catch(e){ return _mem[k]||null; } },
+  set(k,v){ _mem[k]=v; try{ localStorage.setItem(k,v); }catch(e){} },
+  remove(k){ delete _mem[k]; try{ localStorage.removeItem(k); }catch(e){} }
+};
+const sstore={
+  get(k){ try{ return sessionStorage.getItem(k); }catch(e){ return _mem['s:'+k]||null; } },
+  set(k,v){ _mem['s:'+k]=v; try{ sessionStorage.setItem(k,v); }catch(e){} },
+  remove(k){ delete _mem['s:'+k]; try{ sessionStorage.removeItem(k); }catch(e){} }
+};
+window.addEventListener('error',function(ev){
+  var b=document.getElementById('errBanner');
+  if(b){ b.style.display='block'; b.textContent='Error: '+(ev.message||'unknown'); }
+});
 const DEFAULT_NAMES=['Ainapure','Akshay Hotkar','Anilkumar Salunke','Awahd Vaishali','Bhandari Sir','Birajdar Lokmangal','Choughule Sir','Dr Manisha Bhosale','Fattesinh Jagtap','Narayan Joshi','Ramesh Battul','Sachin Kadam','Shilpa Bhadkumbe','Vaishali Borade','Vijaykumar Swami','Vinayak Zimbal','Yogesh Velapure'];
 function defaultState(){
   return { people:DEFAULT_NAMES.map((name,i)=>({id:'p'+(i+1), name, rate:140, active:true})),
@@ -223,7 +239,7 @@ function defaultState(){
 }
 function load(){
   try{
-    const s = JSON.parse(localStorage.getItem(KEY));
+    const s = JSON.parse(store.get(KEY));
     if(s){
       // Sanitize whatever an older version saved, then repair empty phones.
       if(!Array.isArray(s.people)) s.people=[];
@@ -233,19 +249,19 @@ function load(){
       if(!s.settings || typeof s.settings!=='object') s.settings={from:'',to:''};
       const hasData=Object.keys(s.entries).length>0 || s.payments.length>0;
       if(s.people.length===0 && !hasData){
-        const d=defaultState(); localStorage.setItem(KEY, JSON.stringify(d)); return d;
+        const d=defaultState(); store.set(KEY, JSON.stringify(d)); return d;
       }
       if(!s.settings.from) s.settings.from='Solapur';
       if(!s.settings.to) s.settings.to='Dharashiv';
       s.seeded=true;
-      localStorage.setItem(KEY, JSON.stringify(s));
+      store.set(KEY, JSON.stringify(s));
       return s;
     }
   }catch(e){}
-  const d=defaultState(); try{ localStorage.setItem(KEY, JSON.stringify(d)); }catch(e){}
+  const d=defaultState(); try{ store.set(KEY, JSON.stringify(d)); }catch(e){}
   return d;
 }
-function save(){ localStorage.setItem(KEY, JSON.stringify(state)); }
+function save(){ store.set(KEY, JSON.stringify(state)); }
 // Private setup link: #setup=<encoded JSON {people:[{name,rate}],from,to}>
 // Seeds names/route on first open only; names never live in the public code.
 (function applySetupLink(){
@@ -518,7 +534,7 @@ async function hashPin(pin){
     return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
   }catch(e){ let h=5381; for(const c of pin) h=((h<<5)+h+c.charCodeAt(0))>>>0; return 'x'+h; }
 }
-function pinMode(){ return localStorage.getItem(PIN_KEY) ? 'unlock' : (pinFirst ? 'confirm' : 'setup'); }
+function pinMode(){ return store.get(PIN_KEY) ? 'unlock' : (pinFirst ? 'confirm' : 'setup'); }
 function drawPad(){
   const pad=document.getElementById('pinPad');
   pad.innerHTML=[1,2,3,4,5,6,7,8,9,'',0,'⌫'].map(k=>
@@ -532,7 +548,7 @@ function drawPad(){
 }
 function showLock(){ pinEntry=''; document.getElementById('pinMsg').textContent='';
   document.getElementById('lock').classList.remove('hidden'); drawPad(); }
-function hideLock(){ sessionStorage.setItem('roz-hisab-unlocked','1');
+function hideLock(){ sstore.set('roz-hisab-unlocked','1');
   document.getElementById('lock').classList.add('hidden'); }
 async function pinKey(k){
   if(k==='⌫'){ pinEntry=pinEntry.slice(0,-1); drawPad(); return; }
@@ -542,27 +558,26 @@ async function pinKey(k){
   const mode=pinMode(), entered=pinEntry; pinEntry='';
   if(mode==='setup'){ pinFirst=entered; drawPad(); return; }
   if(mode==='confirm'){
-    if(entered===pinFirst){ localStorage.setItem(PIN_KEY, await hashPin(entered)); pinFirst=null; hideLock(); toast('PIN set ho gaya 🔒'); }
+    if(entered===pinFirst){ store.set(PIN_KEY, await hashPin(entered)); pinFirst=null; hideLock(); toast('PIN set ho gaya 🔒'); }
     else{ pinFirst=null; drawPad(); document.getElementById('pinMsg').textContent='Dono PIN alag the, phir se banao'; }
     return;
   }
-  if(await hashPin(entered)===localStorage.getItem(PIN_KEY)) hideLock();
+  if(await hashPin(entered)===store.get(PIN_KEY)) hideLock();
   else{ drawPad(); document.getElementById('pinMsg').textContent='Galat PIN, phir try karo'; }
 }
-function lockNow(){ sessionStorage.removeItem('roz-hisab-unlocked'); showLock(); }
+function lockNow(){ sstore.remove('roz-hisab-unlocked'); showLock(); }
 function changePin(){
   if(confirm('Naya PIN banana hai? Purana PIN hat jayega, hisab safe rahega.')){
-    localStorage.removeItem(PIN_KEY); pinFirst=null; lockNow();
+    store.remove(PIN_KEY); pinFirst=null; lockNow();
   }
 }
 function forgotPin(){
   if(confirm('PIN reset karne se naya PIN banana padega. Hisab (data) safe rahega. Pakka?')){
-    localStorage.removeItem(PIN_KEY); pinFirst=null; showLock();
+    store.remove(PIN_KEY); pinFirst=null; showLock();
   }
 }
-if(!(localStorage.getItem(PIN_KEY) && sessionStorage.getItem('roz-hisab-unlocked'))) showLock();
-
-render();
+try{ render(); }catch(e){ var b=document.getElementById('errBanner'); if(b){ b.style.display='block'; b.textContent='Render error: '+e.message; } }
+try{ if(!(store.get(PIN_KEY) && sstore.get('roz-hisab-unlocked'))) showLock(); }catch(e){}
 if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
 </script>
 </body>

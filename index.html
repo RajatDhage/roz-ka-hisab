@@ -126,13 +126,14 @@
 <header>
   <h1><span style="display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.25);border-radius:14px;font-size:22px;vertical-align:-9px;margin-right:10px">🚗</span>Roz ka Hisab</h1>
   <p id="routeLine">Daily travel money tracker</p>
-  <span class="syncpill" id="syncStatus">☁️ Not logged in</span><span class="versiontag">v17</span>
+  <span class="syncpill" id="syncStatus">☁️ Not logged in</span><span class="versiontag">v18</span>
 </header>
 
 <main>
   <div id="errBanner" style="display:none;background:#fee2e2;color:#991b1b;border-radius:12px;padding:12px;margin-bottom:12px;font-size:14px"></div>
   <!-- TODAY -->
   <section id="tab-today">
+    <div id="weeklyBanner"></div>
     <div class="summary">
       <div class="stat"><b id="todayTotal">₹0</b><span>Today</span></div>
       <div class="stat due"><b id="totalDue">₹0</b><span>Total due</span></div>
@@ -194,6 +195,7 @@
       <label>Note — optional</label><input type="text" id="fuelNote" placeholder="e.g. Pump name">
       <button class="primary" onclick="addFuel()">Save fuel entry</button>
     </div>
+    <div id="mileageCard"></div>
     <div id="fuelList"></div>
     <button class="primary" onclick="downloadExcel()">📊 Download Excel report</button>
   </section>
@@ -206,6 +208,8 @@
       <div class="stat"><b id="rReceived">₹0</b><span>Received this month</span></div>
       <div class="stat"><b id="rFuel">₹0</b><span>Fuel this month</span></div>
     </div>
+    <div id="monthlyClosing"></div>
+    <div id="weeklyReports"></div>
     <div id="reportTable"></div>
     <button class="primary" onclick="downloadExcel()">📊 Download Excel report</button>
     <p class="small" style="margin-top:10px">The table above is the daily summary. The Excel file has full detail: passengers, daily entries, payments and fuel — each on its own sheet.</p>
@@ -624,7 +628,7 @@ function render(){
     : people.slice().sort((a,b)=>dueOf(b.id)-dueOf(a.id)).map(p=>{
         const due=dueOf(p.id);
         return '<div class="card"><div class="row"><div class="avatar" style="'+avatarColor(p.name)+'">'+esc(p.name[0].toUpperCase())+'</div>'+
-          '<div><div class="name">'+esc(p.name)+'</div><div class="sub">'+daysThisMonth(p.id,mk)+' days travelled this month</div></div>'+
+          '<div><div class="name">'+esc(p.name)+dueBadge(p.id,due)+'</div><div class="sub">'+daysThisMonth(p.id,mk)+' days travelled this month</div></div>'+
           '<div class="due'+(due<=0?' zero':'')+'"><b>'+fmt(Math.abs(due))+'</b><span>'+(due<0?'advance':due===0?'clear ✅':'due')+'</span></div></div>'+
           (due>0?'<button class="pay" onclick="openPay(\''+p.id+'\')">💰 Payment received</button>':'')+'</div>';
       }).join('');
@@ -708,8 +712,120 @@ function render(){
         '<button class="btn" style="padding:8px 11px" onclick="editPerson(\''+p.id+'\')">✏️</button>'+
         '<button class="btn" style="padding:8px 11px" onclick="toggleActive(\''+p.id+'\')">'+(p.active===false?'Restore':'Remove')+'</button>'+
         '</div></div>').join('');
+  try{ renderExtras(); }catch(e){}
 }
 
+
+
+// ---- Weekly auto-snapshot + mileage + monthly closing + due alerts ----
+function weekStartOf(dateStr){
+  const d=new Date(dateStr+'T00:00:00'); const day=(d.getDay()+6)%7; d.setDate(d.getDate()-day);
+  return d.toISOString().slice(0,10);
+}
+function addDaysStr(dateStr,n){ const d=new Date(dateStr+'T00:00:00'); d.setDate(d.getDate()+n); return d.toISOString().slice(0,10); }
+function rangeTotals(start,end){
+  let earned=0,received=0,fuel=0,cng=0,petrol=0;
+  Object.keys(state.entries).forEach(d=>{ if(d>=start&&d<=end) Object.keys(state.entries[d]).forEach(id=>earned+=entryAmount(state.entries[d][id])); });
+  state.payments.forEach(p=>{ if(p.date>=start&&p.date<=end) received+=p.amount; });
+  (state.fuel||[]).forEach(f=>{ if(f.date>=start&&f.date<=end){ fuel+=Number(f.amount)||0; if(f.type==='CNG')cng+=Number(f.amount)||0; else petrol+=Number(f.amount)||0; } });
+  return {earned,received,fuel,cng,petrol,net:received-fuel};
+}
+function makeWeeklySnapshot(start){
+  const end=addDaysStr(start,6); const t=rangeTotals(start,end);
+  const passengers=activePeople().map(p=>{
+    let tripsCount=0,earned=0,paidAmt=0;
+    Object.keys(state.entries).forEach(d=>{ if(d>=start&&d<=end){ const e=state.entries[d][p.id]; if(e){ tripsCount+=(e.go?1:0)+(e.back?1:0); earned+=entryAmount(e); } } });
+    state.payments.forEach(pay=>{ if(pay.personId===p.id&&pay.date>=start&&pay.date<=end) paidAmt+=pay.amount; });
+    return {name:p.name,trips:tripsCount,earned,paid:paidAmt,due:dueOf(p.id)};
+  }).filter(x=>x.trips>0||x.paid>0||x.due>0);
+  return {id:start,start,end,createdAt:Date.now(),earned:t.earned,received:t.received,fuel:t.fuel,cng:t.cng,petrol:t.petrol,net:t.net,passengers};
+}
+function ensureWeeklySnapshot(){
+  if(!Array.isArray(state.weeklyReports)) state.weeklyReports=[];
+  const lastWeekStart=addDaysStr(weekStartOf(todayStr()),-7);
+  const hasData=Object.keys(state.entries).length>0||state.payments.length>0||(state.fuel||[]).length>0;
+  if(hasData && !state.weeklyReports.some(r=>r.id===lastWeekStart)){
+    state.weeklyReports.push(makeWeeklySnapshot(lastWeekStart));
+    state.weeklyReports=state.weeklyReports.slice(-26);
+    save();
+  }
+}
+function generateThisWeek(){
+  if(!Array.isArray(state.weeklyReports)) state.weeklyReports=[];
+  const start=weekStartOf(todayStr());
+  state.weeklyReports=state.weeklyReports.filter(r=>r.id!==start);
+  state.weeklyReports.push(makeWeeklySnapshot(start));
+  save(); render(); toast('Weekly report generated 📊');
+}
+function downloadWeekly(id){
+  const r=(state.weeklyReports||[]).find(x=>x.id===id); if(!r) return;
+  const fuelRows=(state.fuel||[]).filter(f=>f.date>=r.start&&f.date<=r.end)
+    .map(f=>[f.date,f.type,Number(f.amount)||0,f.qty||'',f.odo||'',f.note||'']);
+  const sheets=[
+    ['Weekly Summary',[['Roz ka Hisab — Weekly Report'],['Week',r.start+' to '+r.end],['Route',(state.settings.from||'')+' - '+(state.settings.to||'')],
+      ['Earned',r.earned],['Received',r.received],['Fuel total',r.fuel],['CNG',r.cng],['Petrol',r.petrol],['Net (Received - Fuel)',r.net]]],
+    ['Passengers',[['Passenger','Trips (one-way)','Earned','Paid','Due now']].concat(r.passengers.map(p=>[p.name,p.trips,p.earned,p.paid,p.due]))],
+    ['Fuel',[['Date','Type','Amount','Quantity','Odometer','Note']].concat(fuelRows)]
+  ];
+  const blob=buildXlsx(sheets);
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='roz-ka-hisab-weekly-'+r.start+'.xlsx'; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  store.set('roz-hisab-weekly-dismissed',id);
+}
+function dueBadge(personId,due){
+  if(due>=2000) return ' <span style="background:#fee2e2;color:#b91c1c;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:800">⚠️ High due</span>';
+  if(due>0){
+    const pays=state.payments.filter(p=>p.personId===personId).sort((a,b)=>b.date.localeCompare(a.date));
+    const last=pays[0]?pays[0].date:null;
+    const days=last?Math.floor((new Date(todayStr())-new Date(last))/86400000):999;
+    if(days>30) return ' <span style="background:#fef3c7;color:#92400e;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:800">⏰ No payment 30+ days</span>';
+  }
+  return '';
+}
+function renderExtras(){
+  ensureWeeklySnapshot();
+  const reports=(state.weeklyReports||[]).slice().sort((a,b)=>b.start.localeCompare(a.start));
+  const latest=reports[0];
+  const wb=document.getElementById('weeklyBanner');
+  if(wb) wb.innerHTML=(latest && store.get('roz-hisab-weekly-dismissed')!==latest.id)
+    ? '<div class="card" style="background:#ecfdf5;border:1px solid #bbf7d0"><b>📊 Weekly report ready</b><div class="sub">'+prettyDate(latest.start)+' – '+prettyDate(latest.end)+' • Earned '+fmt(latest.earned)+' • Received '+fmt(latest.received)+' • Fuel '+fmt(latest.fuel)+'</div><button class="pay" onclick="downloadWeekly(\''+latest.id+'\');render()">⬇ Download weekly Excel</button></div>'
+    : '';
+  const wr=document.getElementById('weeklyReports');
+  if(wr) wr.innerHTML='<div class="card"><b>📅 Weekly reports (auto-saved)</b>'+
+    '<p class="small">Generated automatically every week and stored in the app + cloud. Tap to download passengers + fuel Excel for that week.</p>'+
+    (reports.length?reports.map(r=>'<div class="line"><span><b>'+prettyDate(r.start)+' – '+prettyDate(r.end)+'</b><br><span class="small">Earned '+fmt(r.earned)+' • Received '+fmt(r.received)+' • Fuel '+fmt(r.fuel)+' • Net '+fmt(r.net)+'</span></span><button class="btn" onclick="downloadWeekly(\''+r.id+'\')">⬇ Excel</button></div>').join(''):'<p class="small">No weekly report yet — first one generates automatically after this week ends.</p>')+
+    '<button class="ghost" onclick="generateThisWeek()">Generate this week so far</button></div>';
+  // Monthly closing (last month)
+  const now=new Date(); const lastMonth=new Date(now.getFullYear(),now.getMonth()-1,1);
+  const lmStart=lastMonth.toISOString().slice(0,10);
+  const lmEnd=new Date(now.getFullYear(),now.getMonth(),0).toISOString().slice(0,10);
+  const lt=rangeTotals(lmStart,lmEnd);
+  const mc=document.getElementById('monthlyClosing');
+  if(mc) mc.innerHTML='<div class="card"><b>🗓️ Last month closing — '+lastMonth.toLocaleDateString('en-IN',{month:'long',year:'numeric'})+'</b>'+
+    '<div class="line"><span>Earned</span><b>'+fmt(lt.earned)+'</b></div>'+
+    '<div class="line"><span>Received</span><b>'+fmt(lt.received)+'</b></div>'+
+    '<div class="line"><span>Fuel (CNG '+fmt(lt.cng)+' + Petrol '+fmt(lt.petrol)+')</span><b>'+fmt(lt.fuel)+'</b></div>'+
+    '<div class="line"><span>Net (Received − Fuel)</span><b>'+fmt(lt.net)+'</b></div></div>';
+  // Mileage
+  const odo=(state.fuel||[]).filter(f=>Number(f.odo)>0).slice().sort((a,b)=>a.date.localeCompare(b.date));
+  const mEl=document.getElementById('mileageCard');
+  if(mEl){
+    if(odo.length>=2){
+      const km=Number(odo[odo.length-1].odo)-Number(odo[0].odo);
+      const between=(state.fuel||[]).filter(f=>f.date>odo[0].date&&f.date<=odo[odo.length-1].date);
+      const qty=between.reduce((sum,f)=>sum+(Number(f.qty)||0),0);
+      const cost=between.reduce((sum,f)=>sum+(Number(f.amount)||0),0);
+      mEl.innerHTML='<div class="card"><b>🚗 Mileage</b>'+
+        '<div class="line"><span>Distance covered</span><b>'+km.toLocaleString('en-IN')+' km</b></div>'+
+        (qty>0?'<div class="line"><span>Average</span><b>'+(km/qty).toFixed(1)+' km per kg/L</b></div>':'<p class="small">Add quantity (kg/L) in fuel entries to see km per kg/L.</p>')+
+        (km>0&&cost>0?'<div class="line"><span>Fuel cost per km</span><b>₹'+(cost/km).toFixed(2)+'</b></div>':'')+
+        '<p class="small">Based on odometer readings from '+prettyDate(odo[0].date)+' to '+prettyDate(odo[odo.length-1].date)+'.</p></div>';
+    } else {
+      mEl.innerHTML='<div class="card"><b>🚗 Mileage</b><p class="small">Add odometer reading in fuel entries (at least 2 times) and mileage + fuel cost per km will appear here.</p></div>';
+    }
+  }
+}
 
 // ---- Fuel (CNG / Petrol) ----
 function addFuel(){

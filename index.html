@@ -212,6 +212,21 @@ function load(){
   return { people:[], entries:{}, payments:[], settings:{from:'', to:''} };
 }
 function save(){ localStorage.setItem(KEY, JSON.stringify(state)); }
+// Private setup link: #setup=<encoded JSON {people:[{name,rate}],from,to}>
+// Seeds names/route on first open only; names never live in the public code.
+(function applySetupLink(){
+  if(!location.hash.startsWith('#setup=')) return;
+  try{
+    const data=JSON.parse(decodeURIComponent(location.hash.slice(7)));
+    if(state.people.length===0 && Array.isArray(data.people)){
+      state.people=data.people.map((p,i)=>({id:'p'+(i+1), name:String(p.name), rate:Number(p.rate)||0, active:true}));
+      if(data.from) state.settings.from=String(data.from);
+      if(data.to) state.settings.to=String(data.to);
+      save();
+    }
+  }catch(e){}
+  history.replaceState(null,'',location.pathname+location.search);
+})();
 function todayStr(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function fmt(n){ return '₹' + Number(n||0).toLocaleString('en-IN'); }
 function esc(s){ return String(s||'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }

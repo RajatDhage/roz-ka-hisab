@@ -126,7 +126,7 @@
 <header>
   <h1><span style="display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.25);border-radius:14px;font-size:22px;vertical-align:-9px;margin-right:10px">🚗</span>Roz ka Hisab</h1>
   <p id="routeLine">Daily travel money tracker</p>
-  <span class="syncpill" id="syncStatus">☁️ Not logged in</span><span class="versiontag">v20</span>
+  <span class="syncpill" id="syncStatus">☁️ Not logged in</span><span class="versiontag">v21</span>
 </header>
 
 <main>
@@ -780,6 +780,27 @@ function downloadWeekly(id){
     {name:'Passengers',rows:[['Passenger','Trips (one-way)','Earned','Paid','Due now']].concat(r.passengers.map(p=>[p.name,p.trips,p.earned,p.paid,p.due]))},
     {name:'Fuel',rows:[['Date','Type','Amount','Quantity','Odometer','Note']].concat(fuelRows)}
   ];
+  // Passenger-wise date detail for this week
+  const pwRows=[['Passenger','Date','Going','Returning','Charge (Rs)','Paid (Rs)']];
+  let pwCharge=0,pwPaid=0;
+  activePeople().slice().sort((a,b)=>a.name.localeCompare(b.name)).forEach(p=>{
+    const dates=new Set();
+    Object.keys(state.entries).forEach(d=>{ if(d>=r.start&&d<=r.end&&state.entries[d][p.id]) dates.add(d); });
+    state.payments.forEach(pay=>{ if(pay.personId===p.id&&pay.date>=r.start&&pay.date<=r.end) dates.add(pay.date); });
+    if(dates.size===0) return;
+    let subC=0,subP=0;
+    Array.from(dates).sort().forEach(d=>{
+      const e=state.entries[d]&&state.entries[d][p.id];
+      const charge=e?entryAmount(e):0;
+      const paidAmt=state.payments.filter(pay=>pay.personId===p.id&&pay.date===d).reduce((sum,pay)=>sum+pay.amount,0);
+      subC+=charge; subP+=paidAmt;
+      pwRows.push([p.name,d,e&&e.go?'Yes':'No',e&&e.back?'Yes':'No',charge,paidAmt]);
+    });
+    pwRows.push([p.name+' — TOTAL','','','',subC,subP],[]);
+    pwCharge+=subC; pwPaid+=subP;
+  });
+  pwRows.push(['GRAND TOTAL','','','',pwCharge,pwPaid]);
+  sheets.splice(2,0,{name:'Passenger-wise',rows:pwRows});
   const bytes=buildXlsx(sheets);
   const blob=new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
   saveReportFile(blob,'roz-ka-hisab-weekly-'+r.start+'.xlsx');
@@ -920,18 +941,33 @@ function downloadExcel(){
   ];
   const passengerRows=[['Name','One-way charge (Rs)','Total trips (one-way)','Total charged (Rs)','Total paid (Rs)','Due (Rs)']].concat(
     people.map(p=>[p.name,p.rate,trips(p.id),charged(p.id),paid(p.id),dueOf(p.id)]));
-  const dailyRows=[['Date','Name','Going','Returning','Rate (Rs)','Amount (Rs)']];
-  Object.keys(state.entries).sort().forEach(d=>{ Object.keys(state.entries[d]).forEach(id=>{
-    const e=state.entries[d][id], p=person(id);
-    dailyRows.push([d,p?p.name:'?',e.go?'Yes':'No',e.back?'Yes':'No',e.rate||0,entryAmount(e)]);
-  }); });
+  // Passenger-wise: each passenger, date by date, charges + payments + running due, subtotal per passenger
+  const dailyRows=[['Passenger','Date','Going','Returning','Charge (Rs)','Paid (Rs)','Due after this date (Rs)']];
+  let grandCharge=0, grandPaid=0;
+  people.slice().sort((a,b)=>a.name.localeCompare(b.name)).forEach(p=>{
+    const dates=new Set();
+    Object.keys(state.entries).forEach(d=>{ if(state.entries[d][p.id]) dates.add(d); });
+    state.payments.forEach(pay=>{ if(pay.personId===p.id) dates.add(pay.date); });
+    if(dates.size===0) return;
+    let running=0, subCharge=0, subPaid=0;
+    Array.from(dates).sort().forEach(d=>{
+      const e=state.entries[d]&&state.entries[d][p.id];
+      const charge=e?entryAmount(e):0;
+      const paidAmt=state.payments.filter(pay=>pay.personId===p.id&&pay.date===d).reduce((sum,pay)=>sum+pay.amount,0);
+      running+=charge-paidAmt; subCharge+=charge; subPaid+=paidAmt;
+      dailyRows.push([p.name,d,e&&e.go?'Yes':'No',e&&e.back?'Yes':'No',charge,paidAmt,running]);
+    });
+    dailyRows.push([p.name+' — TOTAL','','', '',subCharge,subPaid,running],[]);
+    grandCharge+=subCharge; grandPaid+=subPaid;
+  });
+  dailyRows.push(['GRAND TOTAL (all passengers)','','','',grandCharge,grandPaid,grandCharge-grandPaid]);
   const paymentRows=[['Date','Name','Amount (Rs)','Note']].concat(
     state.payments.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(p=>{ const who=person(p.personId); return [p.date,who?who.name:'?',p.amount,p.note||'']; }));
   const fuelRows=[['Date','Type','Amount (Rs)','Quantity (kg/L)','Odometer (km)','Note']].concat(
     fuel.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(f=>[f.date,f.type,Number(f.amount)||0,f.qty||'',f.odo||'',f.note||'']));
   const bytes=buildXlsx([
     {name:'Summary',rows:summary},{name:'Passengers',rows:passengerRows},
-    {name:'Daily Entries',rows:dailyRows},{name:'Payments',rows:paymentRows},{name:'Fuel',rows:fuelRows}
+    {name:'Passenger-wise',rows:dailyRows},{name:'Payments',rows:paymentRows},{name:'Fuel',rows:fuelRows}
   ]);
   const blob=new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob);

@@ -126,7 +126,7 @@
 <header>
   <h1><span style="display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.25);border-radius:14px;font-size:22px;vertical-align:-9px;margin-right:10px">🚗</span>Roz ka Hisab</h1>
   <p id="routeLine">Daily travel money tracker</p>
-  <span class="syncpill" id="syncStatus">☁️ Not logged in</span><span class="versiontag">v22</span>
+  <span class="syncpill" id="syncStatus">☁️ Not logged in</span><span class="versiontag">v23</span>
 </header>
 
 <main>
@@ -163,7 +163,7 @@
     </div>
     <div class="actions" style="margin-bottom:12px">
       <button class="btn" onclick="copySummary()">📋 Copy summary</button>
-      <button class="btn" style="background:#0b3d24;color:#fff;border-color:#0b3d24" onclick="downloadExcel()">📊 Excel report</button>
+      <button class="btn" style="background:#0b3d24;color:#fff;border-color:#0b3d24" onclick="downloadExcel()">📊 Daily Excel</button>
     </div>
     <button class="ghost" style="margin:0 0 12px" onclick="openAddPassenger()">＋ Add passenger</button>
     <div id="peopleHisab"></div>
@@ -207,7 +207,7 @@
       <div class="stat"><b id="rReceived">₹0</b><span>Received this month</span></div>
       <div class="stat"><b id="rFuel">₹0</b><span>Fuel this month</span></div>
     </div>
-    <button class="primary" style="margin-bottom:12px" onclick="downloadExcel()">📊 Download full Excel report</button>
+    <button class="primary" style="margin-bottom:12px" onclick="downloadExcel()">📊 Download daily Excel report</button>
     <details class="card"><summary>🗓️ Last month closing</summary><div class="detailbody" id="monthlyClosing"></div></details>
     <details class="card"><summary>📅 Weekly reports</summary><div class="detailbody" id="weeklyReports"></div></details>
     <details class="card" open><summary>📋 Daily table</summary><div class="detailbody" id="reportTable"></div></details>
@@ -933,7 +933,7 @@ function downloadExcel(){
   const trips=id=>{ let n=0; for(const d in state.entries){ const e=state.entries[d][id]; if(e) n+=(e.go?1:0)+(e.back?1:0); } return n; };
   const fuel=Array.isArray(state.fuel)?state.fuel:[];
   const summary=[
-    ['Roz ka Hisab — Report'],['Route',(state.settings.from||'')+' to '+(state.settings.to||'')],['Generated',todayStr()],[],
+    ['Roz ka Hisab — Daily Report'],['Route',(state.settings.from||'')+' to '+(state.settings.to||'')],['Generated',todayStr()],[],
     ['Total due (all passengers)',people.reduce((sum,p)=>sum+dueOf(p.id),0)],
     ['Earned this month',monthEarned(mk)],['Received this month',monthCollected(mk)],
     ['Fuel this month',fuel.filter(f=>monthKey(f.date)===mk).reduce((sum,f)=>sum+(Number(f.amount)||0),0)],
@@ -970,7 +970,7 @@ function downloadExcel(){
     {name:'Passenger-wise',rows:dailyRows},{name:'Payments',rows:paymentRows},{name:'Fuel',rows:fuelRows}
   ]);
   const blob=new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
-  saveReportFile(blob,'roz-ka-hisab-report-'+todayStr()+'.xlsx');
+  saveReportFile(blob,'roz-ka-hisab-daily-'+todayStr()+'.xlsx');
 }
 
 

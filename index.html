@@ -48,7 +48,7 @@
   .hidden{display:none!important}
   h2{margin:8px 2px 12px;font-size:21px}
   label{display:block;font-size:14px;font-weight:700;margin:14px 0 6px}
-  input[type=text],input[type=number],input[type=date],select{width:100%;padding:13px;border:1px solid var(--border);border-radius:12px;font-size:17px;background:#fff}
+  input[type=text],input[type=number],input[type=date],input[type=email],input[type=password],select{width:100%;padding:13px;border:1px solid var(--border);border-radius:12px;font-size:17px;background:#fff}
   .primary{width:100%;padding:15px;border:0;border-radius:14px;background:var(--green);color:#fff;font-size:17px;font-weight:800;cursor:pointer;margin-top:16px}
   .ghost{width:100%;padding:13px;border:1px solid var(--border);border-radius:14px;background:#fff;font-size:15px;font-weight:700;cursor:pointer;margin-top:10px}
   .danger{color:var(--red)}
@@ -100,10 +100,25 @@
   <div class="pad" id="pinPad"></div>
   <button class="forgot" id="forgotBtn" onclick="forgotPin()">Forgot PIN?</button>
 </div>
+<div id="loginScreen" class="hidden" style="position:fixed;inset:0;background:linear-gradient(160deg,#052e16,#14532d 55%,#16a34a);z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;padding:24px">
+  <div style="font-size:54px">☁️</div>
+  <h2 style="color:#fff;margin:10px 0 4px;font-size:26px">Roz ka Hisab</h2>
+  <p style="opacity:.92;margin:0 0 18px;text-align:center;max-width:340px">Login once — your account data stays safe in the cloud and syncs on both phones.</p>
+  <div style="width:min(92vw,360px)">
+    <label style="color:#fff">Email</label>
+    <input type="email" id="loginEmail" autocomplete="email" placeholder="you@example.com" style="width:100%;padding:14px;border:0;border-radius:14px;font-size:17px">
+    <label style="color:#fff">Password</label>
+    <input type="password" id="loginPassword" autocomplete="current-password" placeholder="Password" style="width:100%;padding:14px;border:0;border-radius:14px;font-size:17px">
+    <p id="loginMsg" style="min-height:22px;color:#fecaca;font-weight:700;font-size:15px"></p>
+    <button class="primary" style="background:#fff;color:#14532d;margin-top:4px" onclick="doLogin()">Login</button>
+    <button class="ghost" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.6)" onclick="doSignup()">Create account (first time)</button>
+    <button style="width:100%;margin-top:14px;background:none;border:0;color:#d1fae5;font-size:15px;text-decoration:underline;cursor:pointer" onclick="skipLogin()">Continue without login (data only on this phone)</button>
+  </div>
+</div>
 <header>
   <h1>🚗 Roz ka Hisab</h1>
   <p id="routeLine">Daily travel money tracker</p>
-  <p style="margin:2px 0 0;font-size:11px;opacity:.65">Version 13</p>
+  <p style="margin:2px 0 0;font-size:11px;opacity:.65">Version 14 • <span id="syncStatus">☁️ Not logged in</span></p>
 </header>
 
 <main>
@@ -221,6 +236,16 @@
     </div>
 
     <div class="card">
+      <b>☁️ Cloud sync</b>
+      <p class="small" id="cloudInfo">Not logged in. Login to keep data safe in the cloud and sync both phones.</p>
+      <div class="actions">
+        <button class="btn" id="cloudLoginBtn" onclick="showLogin()">Login</button>
+        <button class="btn" id="cloudSyncBtn" onclick="syncNow(true)">Sync now</button>
+      </div>
+      <button class="ghost hidden" id="cloudLogoutBtn" onclick="doLogout()">Logout</button>
+    </div>
+
+    <div class="card">
       <b>💾 Backup</b>
       <p class="small">Data is saved only on this phone. Download a backup once a month — if the phone changes, the same file restores everything.</p>
       <div class="actions">
@@ -325,12 +350,17 @@ function load(){
   const d=defaultState(); try{ store.set(KEY, JSON.stringify(d)); }catch(e){}
   return d;
 }
-function save(){ store.set(KEY, JSON.stringify(state)); }
+function save(){
+  if(!applyingCloud) state.updatedAt = Date.now();
+  store.set(KEY, JSON.stringify(state));
+  scheduleSync();
+}
 let state = load();
 let currentDate = todayStr();
 let payPersonId = null;
 let undoSnapshot = null, toastTimer = null;
 let searchQuery = '';
+let cloudSession = null, syncTimer = null, applyingCloud = false;
 // Private setup link: #setup=<encoded JSON {people:[{name,rate}],from,to}>
 // Seeds names/route on first open only; names never live in the public code.
 (function applySetupLink(){
@@ -783,6 +813,135 @@ function downloadExcel(){
   toast('Excel report downloaded 📊');
 }
 
+
+// ---- Cloud sync (Supabase: login + shared data on both phones) ----
+const SUPABASE_URL='https://hhghktfgbeiibqcfwsjr.supabase.co';
+const SUPABASE_KEY='sb_publishable_ZeeM_q_8Qhcotgd9Li3NKg_qC0QhCoj';
+const SESSION_KEY='roz-hisab-session';
+function setSyncStatus(text){
+  const el=document.getElementById('syncStatus'); if(el) el.textContent=text;
+  const info=document.getElementById('cloudInfo');
+  if(info) info.textContent = cloudSession
+    ? 'Logged in as '+(cloudSession.user&&cloudSession.user.email||'')+' — data syncs to the cloud automatically.'
+    : 'Not logged in. Login to keep data safe in the cloud and sync both phones.';
+  const lb=document.getElementById('cloudLoginBtn'); if(lb) lb.textContent=cloudSession?'Switch account':'Login';
+  const lo=document.getElementById('cloudLogoutBtn'); if(lo) lo.classList.toggle('hidden',!cloudSession);
+}
+function authHeaders(extra){
+  return Object.assign({'apikey':SUPABASE_KEY,'Content-Type':'application/json',
+    'Authorization':'Bearer '+(cloudSession?cloudSession.access_token:SUPABASE_KEY)}, extra||{});
+}
+function saveSession(session){
+  cloudSession=session;
+  if(session) store.set(SESSION_KEY, JSON.stringify(session)); else store.remove(SESSION_KEY);
+  setSyncStatus(session?'☁️ Logged in':'☁️ Not logged in');
+}
+function showLogin(){ document.getElementById('loginScreen').classList.remove('hidden'); }
+function hideLogin(){ document.getElementById('loginScreen').classList.add('hidden'); }
+function skipLogin(){ hideLogin(); store.set('roz-hisab-login-skipped','1'); setSyncStatus('☁️ Not logged in (this phone only)'); }
+async function authRequest(path, body){
+  const res=await fetch(SUPABASE_URL+path,{method:'POST',headers:authHeaders(),body:JSON.stringify(body)});
+  const data=await res.json().catch(()=>({}));
+  if(!res.ok) throw new Error(data.msg||data.error_description||data.message||('Login failed ('+res.status+')'));
+  return data;
+}
+async function doLogin(){
+  const email=document.getElementById('loginEmail').value.trim();
+  const password=document.getElementById('loginPassword').value;
+  const msg=document.getElementById('loginMsg');
+  if(!email||!password){ msg.textContent='Enter email and password'; return; }
+  msg.textContent='Logging in...';
+  try{
+    const session=await authRequest('/auth/v1/token?grant_type=password',{email,password});
+    saveSession(session); hideLogin(); store.remove('roz-hisab-login-skipped');
+    toast('Logged in ☁️ Syncing...');
+    await syncNow(true);
+  }catch(e){ msg.textContent=e.message; }
+}
+async function doSignup(){
+  const email=document.getElementById('loginEmail').value.trim();
+  const password=document.getElementById('loginPassword').value;
+  const msg=document.getElementById('loginMsg');
+  if(!email||password.length<6){ msg.textContent='Enter email and a password of at least 6 characters'; return; }
+  msg.textContent='Creating account...';
+  try{
+    const data=await authRequest('/auth/v1/signup',{email,password});
+    if(data.access_token){ saveSession(data); hideLogin(); toast('Account created ☁️ Syncing...'); await syncNow(true); }
+    else msg.textContent='Account created. Check your email to confirm, then tap Login.';
+  }catch(e){ msg.textContent=e.message; }
+}
+function doLogout(){
+  if(!confirm('Logout from cloud sync? Data stays on this phone and in the cloud.')) return;
+  saveSession(null); setSyncStatus('☁️ Not logged in'); toast('Logged out');
+}
+async function refreshSession(){
+  if(!cloudSession||!cloudSession.refresh_token) return false;
+  try{
+    const session=await authRequest('/auth/v1/token?grant_type=refresh_token',{refresh_token:cloudSession.refresh_token});
+    saveSession(session); return true;
+  }catch(e){ return false; }
+}
+function scheduleSync(){
+  if(!cloudSession||applyingCloud) return;
+  clearTimeout(syncTimer);
+  syncTimer=setTimeout(()=>pushCloud(),900);
+}
+async function pushCloud(){
+  if(!cloudSession) return;
+  setSyncStatus('☁️ Syncing...');
+  try{
+    let res=await fetch(SUPABASE_URL+'/rest/v1/app_state',{method:'POST',
+      headers:authHeaders({'Prefer':'resolution=merge-duplicates,return=minimal'}),
+      body:JSON.stringify({user_id:cloudSession.user.id,data:state,updated_at:new Date().toISOString()})});
+    if(res.status===401 && await refreshSession()){
+      res=await fetch(SUPABASE_URL+'/rest/v1/app_state',{method:'POST',
+        headers:authHeaders({'Prefer':'resolution=merge-duplicates,return=minimal'}),
+        body:JSON.stringify({user_id:cloudSession.user.id,data:state,updated_at:new Date().toISOString()})});
+    }
+    if(!res.ok) throw new Error('sync '+res.status);
+    setSyncStatus('☁️ Synced '+new Date().toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}));
+  }catch(e){ setSyncStatus('☁️ Offline — will sync when internet returns'); }
+}
+async function syncNow(manual){
+  if(!cloudSession){ if(manual) showLogin(); return; }
+  setSyncStatus('☁️ Syncing...');
+  try{
+    let res=await fetch(SUPABASE_URL+'/rest/v1/app_state?select=data,updated_at&user_id=eq.'+cloudSession.user.id,
+      {headers:authHeaders()});
+    if(res.status===401 && await refreshSession()){
+      res=await fetch(SUPABASE_URL+'/rest/v1/app_state?select=data,updated_at&user_id=eq.'+cloudSession.user.id,{headers:authHeaders()});
+    }
+    if(!res.ok) throw new Error('sync '+res.status);
+    const rows=await res.json();
+    const cloud=rows&&rows[0]&&rows[0].data;
+    const cloudTime=cloud&&cloud.updatedAt?cloud.updatedAt:0;
+    const localTime=state.updatedAt||0;
+    if(cloud && cloud.people && cloudTime>localTime){
+      applyingCloud=true;
+      state=cloud;
+      if(!Array.isArray(state.fuel)) state.fuel=[];
+      store.set(KEY, JSON.stringify(state));
+      applyingCloud=false;
+      render();
+      setSyncStatus('☁️ Synced '+new Date().toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}));
+      if(manual) toast('Latest data loaded from cloud ☁️');
+    } else {
+      await pushCloud();
+      if(manual) toast('Data synced to cloud ☁️');
+    }
+  }catch(e){
+    setSyncStatus('☁️ Offline — data safe on this phone, will sync later');
+    if(manual) toast('No internet — will sync when internet returns');
+  }
+}
+function initCloud(){
+  try{ const saved=JSON.parse(store.get(SESSION_KEY)); if(saved&&saved.access_token) cloudSession=saved; }catch(e){}
+  setSyncStatus(cloudSession?'☁️ Logged in':'☁️ Not logged in');
+  if(cloudSession) syncNow(false);
+  else if(!store.get('roz-hisab-login-skipped')) showLogin();
+  window.addEventListener('online',()=>{ if(cloudSession) syncNow(false); });
+}
+
 // ---- PIN lock (casual privacy: data never leaves this phone) ----
 const PIN_KEY='roz-ka-hisab-pin';
 let pinEntry='', pinFirst=null;
@@ -836,6 +995,7 @@ function forgotPin(){
 }
 try{ render(); }catch(e){ var b=document.getElementById('errBanner'); if(b){ b.style.display='block'; b.textContent='Render error: '+e.message; } }
 try{ if(!(store.get(PIN_KEY) && sstore.get('roz-hisab-unlocked'))) showLock(); }catch(e){}
+try{ initCloud(); }catch(e){}
 if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
 </script>
 </body>

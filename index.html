@@ -126,7 +126,7 @@
 <header>
   <h1><span style="display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.25);border-radius:14px;font-size:22px;vertical-align:-9px;margin-right:10px">🚗</span>Roz ka Hisab</h1>
   <p id="routeLine">Daily travel money tracker</p>
-  <span class="syncpill" id="syncStatus">☁️ Not logged in</span><span class="versiontag">v21</span>
+  <span class="syncpill" id="syncStatus">☁️ Not logged in</span><span class="versiontag">v22</span>
 </header>
 
 <main>
@@ -970,9 +970,7 @@ function downloadExcel(){
     {name:'Passenger-wise',rows:dailyRows},{name:'Payments',rows:paymentRows},{name:'Fuel',rows:fuelRows}
   ]);
   const blob=new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
-  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
-  a.download='roz-ka-hisab-report-'+todayStr()+'.xlsx'; a.click(); URL.revokeObjectURL(a.href);
-  toast('Excel report downloaded 📊');
+  saveReportFile(blob,'roz-ka-hisab-report-'+todayStr()+'.xlsx');
 }
 
 

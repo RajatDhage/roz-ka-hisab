@@ -14,19 +14,19 @@
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   :root{--green:#15803d;--dark:#14532d;--bg:#f4f6f3;--card:#fff;--text:#17211a;--muted:#647067;--red:#b91c1c;--amber:#fef3c7;--border:#dde5dd}
   body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);padding-bottom:86px}
-  header{background:linear-gradient(135deg,var(--dark),var(--green));color:#fff;padding:20px 18px 16px;position:sticky;top:0;z-index:5}
+  header{background:linear-gradient(135deg,#052e16,var(--dark) 55%,#16a34a);color:#fff;padding:22px 18px 18px;position:sticky;top:0;z-index:5;border-radius:0 0 22px 22px;box-shadow:0 6px 18px rgba(20,83,45,.25)}
   header h1{margin:0;font-size:26px;letter-spacing:-.02em}
   header p{margin:4px 0 0;opacity:.88;font-size:14px}
   main{max-width:640px;margin:0 auto;padding:14px}
   .summary{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px}
-  .stat{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px;text-align:center}
+  .stat{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:14px 8px;text-align:center;box-shadow:0 4px 14px rgba(23,33,26,.05)}
   .stat b{display:block;font-size:21px}
   .stat span{font-size:12px;color:var(--muted)}
   .stat.due b{color:var(--red)}
   .datebar{display:flex;align-items:center;gap:8px;margin:6px 0 14px}
   .datebar button,.btn{border:1px solid var(--border);background:#fff;border-radius:12px;padding:11px 14px;font-size:16px;cursor:pointer;font-weight:600}
   .datebar input{flex:1;padding:11px;border:1px solid var(--border);border-radius:12px;font-size:16px;background:#fff;min-width:0}
-  .card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:16px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:16px;margin-bottom:12px;box-shadow:0 4px 14px rgba(23,33,26,.06)}
   .row{display:flex;align-items:center;gap:12px}
   .avatar{width:50px;height:50px;border-radius:50%;background:#dcfce7;color:var(--dark);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;flex:none}
   .name{font-size:20px;font-weight:750}
@@ -38,13 +38,13 @@
   .legs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
   .leg{padding:16px 8px;border-radius:14px;border:2px solid var(--border);background:#fff;font-size:17px;font-weight:750;cursor:pointer;color:var(--muted)}
   .leg small{display:block;font-size:12px;font-weight:600;margin-top:3px}
-  .leg.on{background:var(--green);border-color:var(--green);color:#fff}
+  .leg.on{background:linear-gradient(135deg,var(--green),#16a34a);border-color:var(--green);color:#fff;box-shadow:0 4px 12px rgba(21,128,61,.35)}
   .pay{width:100%;margin-top:10px;padding:14px;border:0;border-radius:14px;background:var(--amber);color:#92400e;font-size:16px;font-weight:800;cursor:pointer}
   .pay:disabled{opacity:.45}
   nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(5,1fr);z-index:6;padding-bottom:env(safe-area-inset-bottom)}
   nav button{border:0;background:none;padding:10px 2px 12px;font-size:13px;font-weight:700;color:var(--muted);cursor:pointer}
   nav button span{display:block;font-size:21px;margin-bottom:2px}
-  nav button.active{color:var(--green)}
+  nav button.active{color:var(--green);background:#dcfce7;border-radius:14px;margin:4px}
   .hidden{display:none!important}
   h2{margin:8px 2px 12px;font-size:21px}
   label{display:block;font-size:14px;font-weight:700;margin:14px 0 6px}
@@ -75,6 +75,11 @@
   .pad{display:grid;grid-template-columns:repeat(3,84px);gap:14px;margin-top:14px}
   .pad button{height:72px;border-radius:50%;border:2px solid rgba(255,255,255,.45);background:rgba(255,255,255,.12);color:#fff;font-size:28px;font-weight:800;cursor:pointer}
   .pad button:active{background:#fff;color:var(--dark)}
+  .searchbar{display:flex;gap:8px;margin:0 0 12px}
+  .searchbar input{flex:1;padding:14px 16px;border:1.5px solid var(--border);border-radius:16px;font-size:17px;background:#fff;min-width:0;box-shadow:0 4px 14px rgba(23,33,26,.05)}
+  .searchbar input:focus{outline:2px solid var(--green);border-color:var(--green)}
+  .addbtn{border:0;border-radius:16px;background:linear-gradient(135deg,var(--green),#16a34a);color:#fff;font-size:16px;font-weight:800;padding:0 18px;cursor:pointer;box-shadow:0 4px 12px rgba(21,128,61,.35);white-space:nowrap}
+  .countline{font-size:13px;color:var(--muted);margin:0 2px 10px}
   #lock .forgot{margin-top:22px;background:none;border:0;color:#d1fae5;font-size:15px;text-decoration:underline;cursor:pointer}
 </style>
 </head>
@@ -91,7 +96,7 @@
 <header>
   <h1>🚗 Roz ka Hisab</h1>
   <p id="routeLine">Daily travel money tracker</p>
-  <p style="margin:2px 0 0;font-size:11px;opacity:.65">Version 11</p>
+  <p style="margin:2px 0 0;font-size:11px;opacity:.65">Version 12</p>
 </header>
 
 <main>
@@ -110,6 +115,11 @@
       <button onclick="goToday()">Today</button>
     </div>
     <p class="small" style="margin:0 2px 12px">Tick who travelled. Tap again to untick if you made a mistake.</p>
+    <div class="searchbar">
+      <input type="search" id="searchInput" placeholder="🔍 Search passenger..." oninput="setSearch(this.value)">
+      <button class="addbtn" onclick="openAddPassenger()">＋ Add</button>
+    </div>
+    <p class="countline" id="countLine"></p>
     <div id="peopleToday"></div>
   </section>
 
@@ -122,6 +132,7 @@
       <div class="stat"><b id="hCollected">₹0</b><span>Received this month</span></div>
     </div>
     <div id="peopleHisab"></div>
+    <button class="ghost" onclick="openAddPassenger()">＋ Add passenger</button>
     <button class="ghost" onclick="copySummary()">📋 Copy monthly summary (for WhatsApp)</button>
     <button class="primary" onclick="downloadExcel()">📊 Download Excel report</button>
   </section>
@@ -233,6 +244,16 @@
   <button class="ghost" onclick="payDialog.close()">Cancel</button>
 </dialog>
 
+
+<dialog id="addDialog">
+  <h3>＋ Add passenger</h3>
+  <p class="small">New passenger will appear in the Today list.</p>
+  <label>Name</label><input type="text" id="newName" placeholder="e.g. Ramesh Patil">
+  <label>One-way charge (₹)</label><input type="number" id="newRate" inputmode="numeric" min="1" value="140">
+  <button class="primary" onclick="confirmAddPassenger()">✅ Add passenger</button>
+  <button class="ghost" onclick="document.getElementById('addDialog').close()">Cancel</button>
+</dialog>
+
 <div id="toast"><span id="toastText"></span><button onclick="undo()">Undo</button></div>
 
 <script>
@@ -288,6 +309,7 @@ let state = load();
 let currentDate = todayStr();
 let payPersonId = null;
 let undoSnapshot = null, toastTimer = null;
+let searchQuery = '';
 // Private setup link: #setup=<encoded JSON {people:[{name,rate}],from,to}>
 // Seeds names/route on first open only; names never live in the public code.
 (function applySetupLink(){
@@ -465,6 +487,34 @@ function copySummary(){
   navigator.clipboard.writeText(lines.join('\n')).then(()=>toast('Summary copied — paste it in WhatsApp'));
 }
 
+
+function setSearch(v){ searchQuery=(v||'').trim().toLowerCase(); render(); }
+function avatarColor(name){
+  let h=0; for(let i=0;i<name.length;i++) h=(h*31+name.charCodeAt(i))%360;
+  return 'background:hsl('+h+',65%,88%);color:hsl('+h+',55%,28%)';
+}
+function openAddPassenger(){
+  document.getElementById('newName').value='';
+  const rates=activePeople().map(p=>p.rate);
+  document.getElementById('newRate').value=rates.length?rates[0]:140;
+  document.getElementById('addDialog').showModal();
+  setTimeout(()=>document.getElementById('newName').focus(),50);
+}
+function confirmAddPassenger(){
+  const name=document.getElementById('newName').value.trim().replace(/\s+/g,' ');
+  const rate=Number(document.getElementById('newRate').value);
+  if(!name){ alert('Enter the passenger name'); return; }
+  if(!rate || rate<=0){ alert('Enter the one-way charge'); return; }
+  const exists=state.people.some(p=>p.name.toLowerCase()===name.toLowerCase() && p.active!==false);
+  if(exists){ alert(name+' is already in the list'); return; }
+  snapshot();
+  state.people.push({id:Date.now()+'', name, rate, active:true});
+  save(); document.getElementById('addDialog').close();
+  searchQuery=''; const si=document.getElementById('searchInput'); if(si) si.value='';
+  showTab('today'); render();
+  toast(name+' added ✅');
+}
+
 function render(){
   const from=state.settings.from||'A', to=state.settings.to||'B';
   document.getElementById('routeLine').textContent =
@@ -487,14 +537,21 @@ function render(){
 
   // TODAY
   const pt=document.getElementById('peopleToday');
+  const visible=people.filter(p=>!searchQuery || p.name.toLowerCase().includes(searchQuery))
+                      .slice().sort((a,b)=>a.name.localeCompare(b.name));
+  document.getElementById('countLine').textContent = searchQuery
+    ? visible.length+' passenger'+(visible.length===1?'':'s')+' found'
+    : people.length+' passengers';
   if(people.length===0){
     pt.innerHTML='<div class="card empty"><div class="big">👥</div><p>No people added yet.<br>Go to Settings and add names and charges.</p>'+
       '<button class="primary" onclick="showTab(\'settings\')">➕ Add the first person</button>'+
       '</div>';
   } else {
-    pt.innerHTML=people.map(p=>{
+    pt.innerHTML = visible.length===0
+      ? '<div class="card empty"><div class="big">🔍</div><p>No passenger found for this search.<br>Check the spelling, or add them with the ＋ Add button.</p></div>'
+      : visible.map(p=>{
       const e=day[p.id], due=dueOf(p.id);
-      return '<div class="card"><div class="row"><div class="avatar">'+esc(p.name[0].toUpperCase())+'</div>'+
+      return '<div class="card"><div class="row"><div class="avatar" style="'+avatarColor(p.name)+'">'+esc(p.name[0].toUpperCase())+'</div>'+
         '<div><div class="name">'+esc(p.name)+'</div><div class="sub">One way '+fmt(p.rate)+' • Full day '+fmt(p.rate*2)+'</div></div>'+
         '<div class="due'+(due<=0?' zero':'')+'"><b>'+fmt(due)+'</b><span>due</span></div></div>'+
         '<div class="legs">'+
@@ -503,7 +560,7 @@ function render(){
         '</div>'+
         (due>0 ? '<button class="pay" onclick="openPay(\''+p.id+'\')">💰 Payment received — '+fmt(due)+' due</button>' : '')+
         '</div>';
-    }).join('');
+      }).join('');
   }
 
   // HISAB
@@ -511,7 +568,7 @@ function render(){
     ? '<div class="card empty">First add people from Settings.</div>'
     : people.slice().sort((a,b)=>dueOf(b.id)-dueOf(a.id)).map(p=>{
         const due=dueOf(p.id);
-        return '<div class="card"><div class="row"><div class="avatar">'+esc(p.name[0].toUpperCase())+'</div>'+
+        return '<div class="card"><div class="row"><div class="avatar" style="'+avatarColor(p.name)+'">'+esc(p.name[0].toUpperCase())+'</div>'+
           '<div><div class="name">'+esc(p.name)+'</div><div class="sub">'+daysThisMonth(p.id,mk)+' days travelled this month</div></div>'+
           '<div class="due'+(due<=0?' zero':'')+'"><b>'+fmt(due)+'</b><span>'+(due<=0?'clear ✅':'due')+'</span></div></div>'+
           (due>0?'<button class="pay" onclick="openPay(\''+p.id+'\')">💰 Payment received</button>':'')+'</div>';

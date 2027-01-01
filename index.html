@@ -91,7 +91,7 @@
 <header>
   <h1>🚗 Roz ka Hisab</h1>
   <p id="routeLine">Daily travel money tracker</p>
-  <p style="margin:2px 0 0;font-size:11px;opacity:.65">Version 7</p>
+  <p style="margin:2px 0 0;font-size:11px;opacity:.65">Version 8</p>
 </header>
 
 <main>
@@ -224,11 +224,21 @@ function defaultState(){
 function load(){
   try{
     const s = JSON.parse(localStorage.getItem(KEY));
-    if(s && s.people){
-      // One-link app: phones that opened the empty version get the list too.
-      if(s.people.length===0 && !s.seeded && Object.keys(s.entries||{}).length===0 && (s.payments||[]).length===0){
+    if(s){
+      // Sanitize whatever an older version saved, then repair empty phones.
+      if(!Array.isArray(s.people)) s.people=[];
+      s.people=s.people.filter(p=>p && typeof p.name==='string' && p.name.trim());
+      if(!s.entries || typeof s.entries!=='object') s.entries={};
+      if(!Array.isArray(s.payments)) s.payments=[];
+      if(!s.settings || typeof s.settings!=='object') s.settings={from:'',to:''};
+      const hasData=Object.keys(s.entries).length>0 || s.payments.length>0;
+      if(s.people.length===0 && !hasData){
         const d=defaultState(); localStorage.setItem(KEY, JSON.stringify(d)); return d;
       }
+      if(!s.settings.from) s.settings.from='Solapur';
+      if(!s.settings.to) s.settings.to='Dharashiv';
+      s.seeded=true;
+      localStorage.setItem(KEY, JSON.stringify(s));
       return s;
     }
   }catch(e){}

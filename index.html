@@ -126,14 +126,13 @@
 <header>
   <h1><span style="display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.25);border-radius:14px;font-size:22px;vertical-align:-9px;margin-right:10px">🚗</span>Roz ka Hisab</h1>
   <p id="routeLine">Daily travel money tracker</p>
-  <span class="syncpill" id="syncStatus">☁️ Not logged in</span><span class="versiontag">v18</span>
+  <span class="syncpill" id="syncStatus">☁️ Not logged in</span><span class="versiontag">v19</span>
 </header>
 
 <main>
   <div id="errBanner" style="display:none;background:#fee2e2;color:#991b1b;border-radius:12px;padding:12px;margin-bottom:12px;font-size:14px"></div>
   <!-- TODAY -->
   <section id="tab-today">
-    <div id="weeklyBanner"></div>
     <div class="summary">
       <div class="stat"><b id="todayTotal">₹0</b><span>Today</span></div>
       <div class="stat due"><b id="totalDue">₹0</b><span>Total due</span></div>
@@ -208,11 +207,10 @@
       <div class="stat"><b id="rReceived">₹0</b><span>Received this month</span></div>
       <div class="stat"><b id="rFuel">₹0</b><span>Fuel this month</span></div>
     </div>
-    <div id="monthlyClosing"></div>
-    <div id="weeklyReports"></div>
-    <div id="reportTable"></div>
-    <button class="primary" onclick="downloadExcel()">📊 Download Excel report</button>
-    <p class="small" style="margin-top:10px">The table above is the daily summary. The Excel file has full detail: passengers, daily entries, payments and fuel — each on its own sheet.</p>
+    <button class="primary" style="margin-bottom:12px" onclick="downloadExcel()">📊 Download full Excel report</button>
+    <details class="card"><summary>🗓️ Last month closing</summary><div class="detailbody" id="monthlyClosing"></div></details>
+    <details class="card"><summary>📅 Weekly reports</summary><div class="detailbody" id="weeklyReports"></div></details>
+    <details class="card" open><summary>📋 Daily table</summary><div class="detailbody" id="reportTable"></div></details>
   </section>
 
   <!-- SETTINGS -->
@@ -787,26 +785,22 @@ function renderExtras(){
   ensureWeeklySnapshot();
   const reports=(state.weeklyReports||[]).slice().sort((a,b)=>b.start.localeCompare(a.start));
   const latest=reports[0];
-  const wb=document.getElementById('weeklyBanner');
-  if(wb) wb.innerHTML=(latest && store.get('roz-hisab-weekly-dismissed')!==latest.id)
-    ? '<div class="card" style="background:#ecfdf5;border:1px solid #bbf7d0"><b>📊 Weekly report ready</b><div class="sub">'+prettyDate(latest.start)+' – '+prettyDate(latest.end)+' • Earned '+fmt(latest.earned)+' • Received '+fmt(latest.received)+' • Fuel '+fmt(latest.fuel)+'</div><button class="pay" onclick="downloadWeekly(\''+latest.id+'\');render()">⬇ Download weekly Excel</button></div>'
-    : '';
   const wr=document.getElementById('weeklyReports');
-  if(wr) wr.innerHTML='<div class="card"><b>📅 Weekly reports (auto-saved)</b>'+
-    '<p class="small">Generated automatically every week and stored in the app + cloud. Tap to download passengers + fuel Excel for that week.</p>'+
+  if(wr) wr.innerHTML='<p class="small" style="margin-top:0">Auto-generated every week, stored in the app + cloud.</p>'+
+    
     (reports.length?reports.map(r=>'<div class="line"><span><b>'+prettyDate(r.start)+' – '+prettyDate(r.end)+'</b><br><span class="small">Earned '+fmt(r.earned)+' • Received '+fmt(r.received)+' • Fuel '+fmt(r.fuel)+' • Net '+fmt(r.net)+'</span></span><button class="btn" onclick="downloadWeekly(\''+r.id+'\')">⬇ Excel</button></div>').join(''):'<p class="small">No weekly report yet — first one generates automatically after this week ends.</p>')+
-    '<button class="ghost" onclick="generateThisWeek()">Generate this week so far</button></div>';
+    '<button class="ghost" onclick="generateThisWeek()">Generate this week so far</button>';
   // Monthly closing (last month)
   const now=new Date(); const lastMonth=new Date(now.getFullYear(),now.getMonth()-1,1);
   const lmStart=lastMonth.toISOString().slice(0,10);
   const lmEnd=new Date(now.getFullYear(),now.getMonth(),0).toISOString().slice(0,10);
   const lt=rangeTotals(lmStart,lmEnd);
   const mc=document.getElementById('monthlyClosing');
-  if(mc) mc.innerHTML='<div class="card"><b>🗓️ Last month closing — '+lastMonth.toLocaleDateString('en-IN',{month:'long',year:'numeric'})+'</b>'+
+  if(mc) mc.innerHTML='<p class="small" style="margin-top:0">'+lastMonth.toLocaleDateString('en-IN',{month:'long',year:'numeric'})+'</p>'+
     '<div class="line"><span>Earned</span><b>'+fmt(lt.earned)+'</b></div>'+
     '<div class="line"><span>Received</span><b>'+fmt(lt.received)+'</b></div>'+
     '<div class="line"><span>Fuel (CNG '+fmt(lt.cng)+' + Petrol '+fmt(lt.petrol)+')</span><b>'+fmt(lt.fuel)+'</b></div>'+
-    '<div class="line"><span>Net (Received − Fuel)</span><b>'+fmt(lt.net)+'</b></div></div>';
+    '<div class="line"><span>Net (Received − Fuel)</span><b>'+fmt(lt.net)+'</b></div>';
   // Mileage
   const odo=(state.fuel||[]).filter(f=>Number(f.odo)>0).slice().sort((a,b)=>a.date.localeCompare(b.date));
   const mEl=document.getElementById('mileageCard');
@@ -821,9 +815,7 @@ function renderExtras(){
         (qty>0?'<div class="line"><span>Average</span><b>'+(km/qty).toFixed(1)+' km per kg/L</b></div>':'<p class="small">Add quantity (kg/L) in fuel entries to see km per kg/L.</p>')+
         (km>0&&cost>0?'<div class="line"><span>Fuel cost per km</span><b>₹'+(cost/km).toFixed(2)+'</b></div>':'')+
         '<p class="small">Based on odometer readings from '+prettyDate(odo[0].date)+' to '+prettyDate(odo[odo.length-1].date)+'.</p></div>';
-    } else {
-      mEl.innerHTML='<div class="card"><b>🚗 Mileage</b><p class="small">Add odometer reading in fuel entries (at least 2 times) and mileage + fuel cost per km will appear here.</p></div>';
-    }
+    } else { mEl.innerHTML=''; }
   }
 }
 

@@ -91,7 +91,7 @@
 <header>
   <h1>🚗 Roz ka Hisab</h1>
   <p id="routeLine">Daily travel money tracker</p>
-  <p style="margin:2px 0 0;font-size:11px;opacity:.65">Version 9</p>
+  <p style="margin:2px 0 0;font-size:11px;opacity:.65">Version 10</p>
 </header>
 
 <main>
@@ -212,11 +212,6 @@
 
 <script>
 const KEY = 'roz-ka-hisab-v1';
-let state = load();
-let currentDate = todayStr();
-let payPersonId = null;
-let undoSnapshot = null, toastTimer = null;
-
 const _mem={};
 const store={
   get(k){ try{ const v=localStorage.getItem(k); return v===null?(_mem[k]||null):v; }catch(e){ return _mem[k]||null; } },
@@ -232,6 +227,7 @@ window.addEventListener('error',function(ev){
   var b=document.getElementById('errBanner');
   if(b){ b.style.display='block'; b.textContent='Error: '+(ev.message||'unknown'); }
 });
+
 const DEFAULT_NAMES=['Ainapure','Akshay Hotkar','Anilkumar Salunke','Awahd Vaishali','Bhandari Sir','Birajdar Lokmangal','Choughule Sir','Dr Manisha Bhosale','Fattesinh Jagtap','Narayan Joshi','Ramesh Battul','Sachin Kadam','Shilpa Bhadkumbe','Vaishali Borade','Vijaykumar Swami','Vinayak Zimbal','Yogesh Velapure'];
 function defaultState(){
   return { people:DEFAULT_NAMES.map((name,i)=>({id:'p'+(i+1), name, rate:140, active:true})),
@@ -262,6 +258,10 @@ function load(){
   return d;
 }
 function save(){ store.set(KEY, JSON.stringify(state)); }
+let state = load();
+let currentDate = todayStr();
+let payPersonId = null;
+let undoSnapshot = null, toastTimer = null;
 // Private setup link: #setup=<encoded JSON {people:[{name,rate}],from,to}>
 // Seeds names/route on first open only; names never live in the public code.
 (function applySetupLink(){

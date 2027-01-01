@@ -215,9 +215,24 @@ let currentDate = todayStr();
 let payPersonId = null;
 let undoSnapshot = null, toastTimer = null;
 
+const DEFAULT_NAMES=['Ainapure','Akshay Hotkar','Anilkumar Salunke','Awahd Vaishali','Bhandari Sir','Birajdar Lokmangal','Choughule Sir','Dr Manisha Bhosale','Fattesinh Jagtap','Narayan Joshi','Ramesh Battul','Sachin Kadam','Shilpa Bhadkumbe','Vaishali Borade','Vijaykumar Swami','Vinayak Zimbal','Yogesh Velapure'];
+function defaultState(){
+  return { people:DEFAULT_NAMES.map((name,i)=>({id:'p'+(i+1), name, rate:140, active:true})),
+           entries:{}, payments:[], settings:{from:'Solapur', to:'Dharashiv'}, seeded:true };
+}
 function load(){
-  try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.people) return s; }catch(e){}
-  return { people:[], entries:{}, payments:[], settings:{from:'', to:''} };
+  try{
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if(s && s.people){
+      // One-link app: phones that opened the empty version get the list too.
+      if(s.people.length===0 && !s.seeded && Object.keys(s.entries||{}).length===0 && (s.payments||[]).length===0){
+        const d=defaultState(); localStorage.setItem(KEY, JSON.stringify(d)); return d;
+      }
+      return s;
+    }
+  }catch(e){}
+  const d=defaultState(); try{ localStorage.setItem(KEY, JSON.stringify(d)); }catch(e){}
+  return d;
 }
 function save(){ localStorage.setItem(KEY, JSON.stringify(state)); }
 // Private setup link: #setup=<encoded JSON {people:[{name,rate}],from,to}>
@@ -422,7 +437,7 @@ function render(){
   if(people.length===0){
     pt.innerHTML='<div class="card empty"><div class="big">👥</div><p>Abhi koi aadmi add nahi hai.<br>Settings mein jaake naam aur charge add karo.</p>'+
       '<button class="primary" onclick="showTab(\'settings\')">➕ Pehla aadmi add karo</button>'+
-      '<button class="ghost" onclick="loadDemo()">Demo naam daal ke dekho</button></div>';
+      '</div>';
   } else {
     pt.innerHTML=people.map(p=>{
       const e=day[p.id], due=dueOf(p.id);

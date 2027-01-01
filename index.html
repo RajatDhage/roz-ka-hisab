@@ -14,9 +14,11 @@
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   :root{--green:#15803d;--dark:#14532d;--bg:#f4f6f3;--card:#fff;--text:#17211a;--muted:#647067;--red:#b91c1c;--amber:#fef3c7;--border:#dde5dd}
   body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);padding-bottom:86px}
-  header{background:linear-gradient(135deg,#052e16,var(--dark) 55%,#16a34a);color:#fff;padding:22px 18px 18px;position:sticky;top:0;z-index:5;border-radius:0 0 22px 22px;box-shadow:0 6px 18px rgba(20,83,45,.25)}
-  header h1{margin:0;font-size:26px;letter-spacing:-.02em}
-  header p{margin:4px 0 0;opacity:.88;font-size:14px}
+  header{background:#ffffff;color:var(--text);padding:16px 18px 12px;position:sticky;top:0;z-index:5;border-bottom:1px solid var(--border)}
+  header h1{margin:0;font-size:23px;letter-spacing:-.02em;color:var(--dark)}
+  header p{margin:3px 0 0;color:var(--muted);font-size:14px}
+  .syncpill{display:inline-block;background:#ecfdf5;color:#166534;border:1px solid #bbf7d0;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;margin-top:8px}
+  .versiontag{float:right;font-size:11px;color:#9aa79d;margin-top:6px}
   main{max-width:640px;margin:0 auto;padding:14px}
   .summary{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px}
   .stat{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:14px 8px;text-align:center;box-shadow:0 4px 14px rgba(23,33,26,.05)}
@@ -118,7 +120,7 @@
 <header>
   <h1>🚗 Roz ka Hisab</h1>
   <p id="routeLine">Daily travel money tracker</p>
-  <p style="margin:2px 0 0;font-size:11px;opacity:.65">Version 14 • <span id="syncStatus">☁️ Not logged in</span></p>
+  <span class="syncpill" id="syncStatus">☁️ Not logged in</span><span class="versiontag">v15</span>
 </header>
 
 <main>
@@ -604,7 +606,7 @@ function render(){
       const e=day[p.id], due=dueOf(p.id);
       return '<div class="card"><div class="row"><div class="avatar" style="'+avatarColor(p.name)+'">'+esc(p.name[0].toUpperCase())+'</div>'+
         '<div><div class="name">'+esc(p.name)+'</div><div class="sub">One way '+fmt(p.rate)+' • Full day '+fmt(p.rate*2)+'</div></div>'+
-        '<div class="due'+(due<=0?' zero':'')+'"><b>'+fmt(due)+'</b><span>due</span></div></div>'+
+        '<div class="due'+(due<=0?' zero':'')+'"><b>'+fmt(Math.abs(due))+'</b><span>'+(due<0?'advance':due===0?'clear':'due')+'</span></div></div>'+
         '<div class="legs">'+
         '<button class="leg'+(e&&e.go?' on':'')+'" onclick="toggleLeg(\''+p.id+'\',\'go\')">'+(e&&e.go?'✅ ':'')+esc(from)+' → '+esc(to)+'<small>Going • '+fmt(p.rate)+'</small></button>'+
         '<button class="leg'+(e&&e.back?' on':'')+'" onclick="toggleLeg(\''+p.id+'\',\'back\')">'+(e&&e.back?'✅ ':'')+esc(to)+' → '+esc(from)+'<small>Returning • '+fmt(p.rate)+'</small></button>'+
@@ -621,7 +623,7 @@ function render(){
         const due=dueOf(p.id);
         return '<div class="card"><div class="row"><div class="avatar" style="'+avatarColor(p.name)+'">'+esc(p.name[0].toUpperCase())+'</div>'+
           '<div><div class="name">'+esc(p.name)+'</div><div class="sub">'+daysThisMonth(p.id,mk)+' days travelled this month</div></div>'+
-          '<div class="due'+(due<=0?' zero':'')+'"><b>'+fmt(due)+'</b><span>'+(due<=0?'clear ✅':'due')+'</span></div></div>'+
+          '<div class="due'+(due<=0?' zero':'')+'"><b>'+fmt(Math.abs(due))+'</b><span>'+(due<0?'advance':due===0?'clear ✅':'due')+'</span></div></div>'+
           (due>0?'<button class="pay" onclick="openPay(\''+p.id+'\')">💰 Payment received</button>':'')+'</div>';
       }).join('');
 
@@ -898,9 +900,9 @@ async function pushCloud(){
         headers:authHeaders({'Prefer':'resolution=merge-duplicates,return=minimal'}),
         body:JSON.stringify({user_id:cloudSession.user.id,data:state,updated_at:new Date().toISOString()})});
     }
-    if(!res.ok) throw new Error('sync '+res.status);
+    if(!res.ok){ const err=await res.json().catch(()=>({})); throw new Error((err.message||err.hint||'Sync failed')+' ('+res.status+')'); }
     setSyncStatus('☁️ Synced '+new Date().toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}));
-  }catch(e){ setSyncStatus('☁️ Offline — will sync when internet returns'); }
+  }catch(e){ setSyncStatus('⚠️ Sync problem: '+e.message); }
 }
 async function syncNow(manual){
   if(!cloudSession){ if(manual) showLogin(); return; }
@@ -911,7 +913,7 @@ async function syncNow(manual){
     if(res.status===401 && await refreshSession()){
       res=await fetch(SUPABASE_URL+'/rest/v1/app_state?select=data,updated_at&user_id=eq.'+cloudSession.user.id,{headers:authHeaders()});
     }
-    if(!res.ok) throw new Error('sync '+res.status);
+    if(!res.ok){ const err=await res.json().catch(()=>({})); throw new Error((err.message||err.hint||'Sync failed')+' ('+res.status+')'); }
     const rows=await res.json();
     const cloud=rows&&rows[0]&&rows[0].data;
     const cloudTime=cloud&&cloud.updatedAt?cloud.updatedAt:0;
@@ -930,8 +932,8 @@ async function syncNow(manual){
       if(manual) toast('Data synced to cloud ☁️');
     }
   }catch(e){
-    setSyncStatus('☁️ Offline — data safe on this phone, will sync later');
-    if(manual) toast('No internet — will sync when internet returns');
+    setSyncStatus('⚠️ Sync problem: '+e.message);
+    if(manual) toast('Sync problem: '+e.message);
   }
 }
 function initCloud(){
